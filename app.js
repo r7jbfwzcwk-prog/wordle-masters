@@ -52,6 +52,27 @@ function hardModeError(guess){
 
 // ---------- DOM ----------
 const $=s=>document.querySelector(s);
+
+function xmasOn(){const q=(qs.get('xmas')||'').toLowerCase();if(q==='1'||q==='true'||q==='yes')return true;if(q==='0'||q==='false'||q==='no')return false;
+  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const g=t=>+p.find(x=>x.type===t).value;return g('month')===12&&g('day')>=1&&g('day')<=25;}
+function applyXmas(){
+  const on=xmasOn();document.body.classList.toggle('xmas',on);
+  const title=$('.title-wrap .title')||$('header .title');
+  if(title){const wrap=title.querySelector('.xmas-letter');
+    if(on&&!wrap){const node=[...title.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+      if(node){const t=node.textContent,i=t.search(/\S/);if(i>=0){const s=document.createElement('span');s.className='xmas-letter';s.textContent=t.charAt(i);node.textContent=t.slice(0,i)+t.slice(i+1);title.insertBefore(s,node);}}}
+    if(!on&&wrap){title.insertBefore(document.createTextNode(wrap.textContent),wrap);wrap.remove();}}
+  if(on){const cols=['#e23d3d','#f0d24c','#3fa86a','#f4f4f4','#d45b2a'];
+    document.querySelectorAll('.xmas-bar').forEach(el=>{if(el.dataset.ready)return;el.dataset.ready='1';
+      let h='<span class="xmas-wire"></span><span class="xmas-holly xmas-holly-l"></span><span class="xmas-holly xmas-holly-r"></span>';
+      for(let i=0;i<20;i++)h+=`<span class="xmas-bulb" style="--i:${i};--c:${cols[i%cols.length]}"></span>`;el.innerHTML=h;});
+    const snow=$('.xmas-snow');if(snow&&!snow.dataset.ready){snow.dataset.ready='1';let h='';
+      for(let i=0;i<22;i++)h+=`<span class="xmas-flake" style="left:${(i*4.6+(i*17)%11)+1}%;--dur:${9+(i*3)%8}s;--delay:${-((i*1.15)%10)}s;width:${3+i%4}px;height:${3+i%4}px;opacity:${.32+.12*(i%3)}"></span>`;
+      snow.innerHTML=h;}}
+}
+applyXmas();
+
 const board=$('#board'),kb=$('#keyboard');
 const rows=[];
 for(let r=0;r<6;r++){const row=document.createElement('div');row.className='row';const tiles=[];

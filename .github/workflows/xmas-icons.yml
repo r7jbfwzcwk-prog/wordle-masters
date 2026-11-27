@@ -1,0 +1,120 @@
+name: Seasonal home-screen icons
+
+# 30 Nov 14:00 UTC = 1 Dec 00:00 Brisbane — switch to Christmas icons.
+# 25 Dec 14:00 UTC = 26 Dec 00:00 Brisbane — revert to regular icons.
+# Home-screen / PWA icons only update when these files change, so this must
+# rewrite manifest.json, index.html and sw.js (new xmas filenames bust caches).
+#
+# workflow_dispatch defaults to a dry-run and will not apply to main.
+# To test a real swap, dispatch "apply" against a non-main branch.
+
+on:
+  schedule:
+    - cron: "0 14 30 11 *"
+    - cron: "0 14 25 12 *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run reports the diff and pushes nothing; apply writes to the given branch"
+        type: choice
+        options: [dry-run, apply]
+        default: dry-run
+      icons:
+        description: "Which icon set to switch to (ignored on the scheduled runs)"
+        type: choice
+        options: [xmas, regular]
+        default: xmas
+      branch:
+        description: "Branch for apply (cannot be main). Default xmas-icon-preview."
+        type: string
+        default: xmas-icon-preview
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seasonal-icons-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide action and ref
+        id: plan
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            CRON="${{ github.event.schedule }}"
+            if [ "$CRON" = "0 14 30 11 *" ]; then ICONS=xmas
+            elif [ "$CRON" = "0 14 25 12 *" ]; then ICONS=regular
+            else echo "Unknown schedule: $CRON" >&2; exit 1
+            fi
+            echo "mode=apply" >> "$GITHUB_OUTPUT"
+            echo "icons=$ICONS" >> "$GITHUB_OUTPUT"
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          else
+            MODE="${{ inputs.mode }}"
+            ICONS="${{ inputs.icons }}"
+            BRANCH="${{ inputs.branch }}"
+            [ -n "$BRANCH" ] || BRANCH=xmas-icon-preview
+            if [ "$MODE" = "apply" ] && [ "$BRANCH" = "main" ]; then
+              echo "Refusing to apply to main from workflow_dispatch. Use a branch, or wait for the schedule." >&2
+              exit 1
+            fi
+            echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+            echo "icons=$ICONS" >> "$GITHUB_OUTPUT"
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Switch to target ref
+        run: |
+          set -euo pipefail
+          BRANCH="${{ steps.plan.outputs.ref }}"
+          if [ "$BRANCH" = "main" ]; then
+            git checkout main
+            git pull --ff-only origin main
+            exit 0
+          fi
+          if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            echo "Branch $BRANCH does not exist; creating it from origin/main (dispatch only)."
+            git checkout -b "$BRANCH" origin/main
+          fi
+
+      - name: Swap icons
+        id: swap
+        run: |
+          set -euo pipefail
+          MODE="${{ steps.plan.outputs.mode }}"
+          ICONS="${{ steps.plan.outputs.icons }}"
+          chmod +x scripts/set-seasonal-icons.sh
+          if [ "$MODE" = "dry-run" ]; then
+            scripts/set-seasonal-icons.sh "$ICONS" --dry-run
+            echo "pushed=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          scripts/set-seasonal-icons.sh "$ICONS"
+          if git diff --quiet -- index.html manifest.json sw.js; then
+            echo "No icon-ref changes to commit."
+            echo "pushed=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "Joe Bendeich"
+          git config user.email "351808224+r7jbfwzcwk-prog@users.noreply.github.com"
+          git add index.html manifest.json sw.js
+          if [ "$ICONS" = "xmas" ]; then
+            MSG="Switch home-screen icons to the Christmas variants."
+          else
+            MSG="Revert home-screen icons to the regular set."
+          fi
+          git commit -m "$MSG"
+          git push origin HEAD:"${{ steps.plan.outputs.ref }}"
+          echo "pushed=yes" >> "$GITHUB_OUTPUT"

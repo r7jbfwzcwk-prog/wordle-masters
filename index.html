@@ -14,11 +14,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="dark">
 <div id="app">
   <header>
+    <div class="xmas-bar" aria-hidden="true"></div>
     <div class="hdr-left"><button class="icon" id="btn-cal" aria-label="Daily challenges" title="Daily challenges"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zM7 12h5v5H7z"/></svg></button>
       <button class="icon" id="btn-help" aria-label="How to play" title="How to play">
         <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
@@ -48,6 +49,7 @@
 
 <!-- Welcome screen (every open) -->
 <section class="screen" id="screen-welcome" aria-label="Welcome">
+  <div class="xmas-bar xmas-bar-welcome" aria-hidden="true"></div>
   <div class="welcome-inner">
     <div class="wl-tiles" id="wl-tiles" aria-hidden="true"></div>
     <h2 class="wl-title fade-up" style="--d:1.9s">Welcome to Wordle Masters</h2>
@@ -74,6 +76,7 @@
 
 <!-- Calendar screen -->
 <section class="screen" id="screen-cal" aria-label="Daily challenge calendar" hidden>
+  <div class="xmas-snow" aria-hidden="true"></div>
   <div class="cal-inner">
     <div class="cal-top"><button class="icon" id="cal-back" aria-label="Back">&#8249;</button><h2 class="cal-h">Daily Challenge</h2><span class="cal-user" id="cal-user"></span></div>
     <div class="cal-nav"><button class="icon" id="cal-prev" aria-label="Previous month">&#8249;</button><div id="cal-month"></div><button class="icon" id="cal-next" aria-label="Next month">&#8250;</button></div>
@@ -303,6 +306,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

@@ -309,3 +309,26 @@ body:not(.dark) #nom-save:disabled{background:#c4c7c5;color:rgba(0,0,0,.45)}
 #modal-photo .modal{text-align:center}
 #modal-photo h2.modal-h-big,#modal-photo .sub-sm,#modal-photo .btn-link{text-align:center}
 #modal-photo .btn-primary{margin-top:6px;width:100%}
+
+/* ---- Christmas (1–25 Dec Brisbane, or ?xmas=1) ---- */
+.xmas-bar,.xmas-snow{display:none;pointer-events:none}
+body.xmas .xmas-bar,body.xmas .xmas-snow{display:block}
+body.xmas .title-wrap{overflow:visible}
+body.xmas .xmas-letter{position:relative;display:inline-block}
+body.xmas .xmas-letter::before{content:"";position:absolute;left:50%;top:-.58em;width:.9em;height:.72em;transform:translate(-42%,0) rotate(-18deg);background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'><path d='M6 16 Q9 5 20 3 Q15 9 17 16 Z' fill='%23c82832'/><circle cx='20' cy='3.6' r='3.1' fill='%23fff'/><ellipse cx='11' cy='17.4' rx='8.2' ry='3.3' fill='%23f7f7f7'/></svg>") no-repeat center/contain;pointer-events:none;z-index:2}
+.xmas-bar{position:absolute;left:0;right:0;bottom:-7px;height:16px;z-index:2;overflow:visible}
+.xmas-bar-welcome{top:10px;bottom:auto}
+.xmas-wire{position:absolute;left:0;right:0;top:3px;height:3px;background:linear-gradient(#2a5c34,#2a5c34) 0 50%/100% 1.5px no-repeat;opacity:.8}
+.xmas-bulb{position:absolute;top:4px;left:calc(var(--i) * 5.15% + 1.4%);width:7px;height:9px;border-radius:50% 50% 45% 45%/55% 55% 45% 45%;background:var(--c);box-shadow:0 0 5px var(--c),0 1px 1px rgba(0,0,0,.35);transform:translateX(-50%);animation:xmas-twinkle 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * -.17s)}
+@keyframes xmas-twinkle{50%{filter:brightness(1.5)}}
+.xmas-holly{position:absolute;top:-1px;width:16px;height:14px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'><ellipse cx='5' cy='8' rx='4.2' ry='2.6' fill='%231e7a3a' transform='rotate(-35 5 8)'/><ellipse cx='10' cy='8' rx='4.2' ry='2.6' fill='%232e8f48' transform='rotate(35 10 8)'/><circle cx='7.5' cy='9.5' r='1.6' fill='%23c82832'/><circle cx='9.4' cy='8.6' r='1.2' fill='%23c82832'/></svg>") no-repeat center/contain}
+.xmas-holly-l{left:82px}
+.xmas-holly-r{right:82px}
+.xmas-snow{position:absolute;inset:0;overflow:hidden;z-index:1}
+#screen-cal .cal-inner{position:relative;z-index:2}
+.xmas-flake{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 5px rgba(255,255,255,.55);animation:xmas-fall var(--dur) linear infinite;animation-delay:var(--delay)}
+@keyframes xmas-fall{from{transform:translate3d(0,-8px,0)}to{transform:translate3d(22px,110vh,0)}}
+@media (prefers-reduced-motion:reduce){
+  .xmas-bulb{animation:none}
+  body.xmas .xmas-snow{display:none}
+}
