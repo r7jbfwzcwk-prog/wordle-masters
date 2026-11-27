@@ -61,11 +61,11 @@ function applyXmas(){
   const title=$('.title-wrap .title')||$('header .title');
   if(title){const wrap=title.querySelector('.xmas-letter');
     if(on&&!wrap){const node=[...title.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
-      if(node){const t=node.textContent,i=t.search(/\S/);if(i>=0){const s=document.createElement('span');s.className='xmas-letter';s.textContent=t.charAt(i);node.textContent=t.slice(0,i)+t.slice(i+1);title.insertBefore(s,node);}}}
+      if(node){const t=node.textContent,i=t.search(/\S/);if(i>=0){const s=document.createElement('span');s.className='xmas-letter';s.innerHTML='<svg class="xmas-hat" viewBox="0 0 32 28" aria-hidden="true"><ellipse cx="13" cy="25.5" rx="11" ry="2.2" fill="rgba(0,0,0,.25)"/><path d="M7 20.5 L15 21.5 C17 11 23 5.5 28.5 3.5 C21 8.5 18 14.5 17 21.5 Z" fill="#e22733"/><path d="M16.5 21.5 C21 12 25 6 28.5 3.5 C24 8 20 15 18 21.5 Z" fill="#c41e2e"/><circle cx="28.2" cy="4.8" r="4.2" fill="#fff" stroke="#d0d0d0" stroke-width=".7"/><ellipse cx="13" cy="22.4" rx="11.2" ry="4.4" fill="#fff" stroke="#d8d8d8" stroke-width=".55"/></svg>';s.appendChild(document.createTextNode(t.charAt(i)));node.textContent=t.slice(0,i)+t.slice(i+1);title.insertBefore(s,node);}}}
     if(!on&&wrap){title.insertBefore(document.createTextNode(wrap.textContent),wrap);wrap.remove();}}
   if(on){const cols=['#e23d3d','#f0d24c','#3fa86a','#f4f4f4','#d45b2a'];
     document.querySelectorAll('.xmas-bar').forEach(el=>{if(el.dataset.ready)return;el.dataset.ready='1';
-      let h='<span class="xmas-wire"></span><span class="xmas-holly xmas-holly-l"></span><span class="xmas-holly xmas-holly-r"></span>';
+      let h='<span class="xmas-wire"></span><span class="xmas-holly xmas-holly-l"></span><span class="xmas-holly xmas-holly-c"></span><span class="xmas-holly xmas-holly-r"></span>';
       for(let i=0;i<20;i++)h+=`<span class="xmas-bulb" style="--i:${i};--c:${cols[i%cols.length]}"></span>`;el.innerHTML=h;});
     const snow=$('.xmas-snow');if(snow&&!snow.dataset.ready){snow.dataset.ready='1';let h='';
       for(let i=0;i<22;i++)h+=`<span class="xmas-flake" style="left:${(i*4.6+(i*17)%11)+1}%;--dur:${9+(i*3)%8}s;--delay:${-((i*1.15)%10)}s;width:${3+i%4}px;height:${3+i%4}px;opacity:${.32+.12*(i%3)}"></span>`;
