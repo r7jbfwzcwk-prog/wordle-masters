@@ -313,9 +313,10 @@ body:not(.dark) #nom-save:disabled{background:#c4c7c5;color:rgba(0,0,0,.45)}
 /* ---- Christmas (1–25 Dec Brisbane, or ?xmas=1) ---- */
 .xmas-bar,.xmas-snow{display:none;pointer-events:none}
 body.xmas .xmas-bar,body.xmas .xmas-snow{display:block}
+body.xmas{--hdr-h:calc(78px + env(safe-area-inset-top,0px))}
 body.xmas .title-wrap,body.xmas .title-wrap .title{overflow:visible}
-body.xmas .xmas-letter{position:relative;display:inline-block;padding-top:.78em;margin-top:-.78em}
-body.xmas .xmas-hat{position:absolute;left:50%;top:0;width:1.2em;height:1.05em;transform:translate(-42%,0) rotate(-20deg);overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+body.xmas .xmas-letter{position:relative;display:inline-block;padding-top:1.02em;margin-top:-1.02em}
+body.xmas .xmas-hat{position:absolute;left:50%;top:0;width:1.62em;height:1.38em;transform:translate(-36%,48%) rotate(-20deg);overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .xmas-bar{position:absolute;left:0;right:0;bottom:-8px;height:20px;z-index:2;overflow:visible}
 .xmas-bar-welcome{top:10px;bottom:auto}
 .xmas-wire{position:absolute;left:0;right:0;top:6px;height:3px;background:linear-gradient(#2a5c34,#2a5c34) 0 50%/100% 1.5px no-repeat;opacity:.8}
