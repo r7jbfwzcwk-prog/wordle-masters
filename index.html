@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="dark">
 <div id="app">
@@ -187,6 +187,19 @@
   </div>
 </div>
 
+
+<!-- Prompt to add a profile photo (once per device, if none yet) -->
+<div class="overlay" id="modal-photo" hidden>
+  <div class="modal rem-modal" role="dialog" aria-labelledby="photo-h">
+    <button class="close" aria-label="Close">&times;</button>
+    <div class="rem-bell">📷</div>
+    <h2 id="photo-h" class="modal-h-big">Add a profile photo</h2>
+    <p class="sub-sm">Let everyone see who’s beating them</p>
+    <button class="btn-primary" id="photo-upload" type="button">Upload photo</button>
+    <button class="btn-link" id="photo-later" type="button">Maybe later</button>
+  </div>
+</div>
+
 <!-- Help modal -->
 <div class="overlay" id="modal-help" hidden>
   <div class="modal" role="dialog" aria-labelledby="help-h">
@@ -290,6 +303,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

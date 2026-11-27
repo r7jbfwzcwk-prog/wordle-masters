@@ -305,3 +305,5 @@ body:not(.dark) .win-screen{background:radial-gradient(circle at 50% 40%,#e6f2e3
 body:not(.dark) #nom-save:disabled{background:#c4c7c5;color:rgba(0,0,0,.45)}
 #nom-save.is-ready,#nom-save:not(:disabled){opacity:1;filter:none;background:#3bd16f;color:#fff;cursor:pointer;box-shadow:0 0 0 3px rgba(59,209,111,.45),0 0 22px rgba(59,209,111,.7);transition:background .15s,box-shadow .15s,opacity .15s,filter .15s}
 .nom-hint{min-height:16px;font-size:12px;font-weight:600;color:#818384;margin:2px 0 0;text-align:center}
+
+#modal-photo .btn-primary{margin-top:6px}

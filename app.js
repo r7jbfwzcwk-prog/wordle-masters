@@ -436,6 +436,10 @@ $('#poke-later').onclick=dismissPoke;$('#poke-send').onclick=()=>doPoke();
 $('#end-pick-btn')&&($('#end-pick-btn').onclick=()=>openNominate());
 $('#nom-form')&&$('#nom-form').addEventListener('submit',nominate);
 $('#nom-input')&&$('#nom-input').addEventListener('input',updateNomReady);
+$('#photo-upload')&&($('#photo-upload').onclick=()=>$('#ph-input').click());
+$('#photo-later')&&($('#photo-later').onclick=dismissPhotoPrompt);
+$('#modal-photo')&&$('#modal-photo').addEventListener('click',e=>{if(e.target===$('#modal-photo')||e.target.closest('.close'))save('photoPromptSeen',true);});
+
 $('#start-label')&&$('#start-label').addEventListener('click',e=>{if(e.target.closest('[data-pick]'))openNominate();});
 $('#modal-nominate')&&$('#modal-nominate').addEventListener('click',e=>{if(e.target===$('#modal-nominate')||e.target.closest('.close')){if(state.status!=='playing')setTimeout(()=>openModal('end'),0);}});
 
@@ -576,11 +580,16 @@ $('#ph-input').addEventListener('change',async e=>{const f=e.target.files&&e.tar
   if(!username||!load('userSynced',false))return toast('Go online with your username first',1800);
   $('#ph-desc').textContent='Uploading…';
   try{const d=await squareJpeg(f);const r=await avatarCall({image:d});
-    if(r.status!=='ok')throw new Error(r.status);myAvatar=r.avatar_url;save('avatar',myAvatar);renderUser();toast('Photo updated',1400);}
+    if(r.status!=='ok')throw new Error(r.status);myAvatar=r.avatar_url;save('avatar',myAvatar);renderUser();toast('Photo updated',1400);if($('#modal-photo')&&!$('#modal-photo').hidden){save('photoPromptSeen',true);closeModals();}}
   catch(x){toast(x.message==='too_big'?'That photo is too big':'Couldn’t upload the photo',1800);}
   $('#ph-desc').textContent='Shown next to your name';});
 $('#ph-remove').onclick=async()=>{try{const r=await avatarCall({remove:true});if(r.status==='ok'){myAvatar=null;save('avatar',null);renderUser();toast('Photo removed',1400);}}catch(x){toast('Couldn’t remove the photo',1600);}};
 async function syncAvatar(){if(!username||!load('userSynced',false))return;try{const u=await rpc('get_my_avatar',{p_device:deviceId});if((u||null)!==myAvatar){myAvatar=u||null;save('avatar',myAvatar);renderUser();}}catch(e){}}
+function isTestUser(n){const s=String(n||'').toLowerCase();return s.startsWith('zz_')||s.startsWith('tmp_')||s.startsWith('localtest')||s.startsWith('wbtest')||s.startsWith('wmtest');}
+function shouldPhotoPrompt(){return !!(username&&load('userSynced',false)&&!myAvatar&&!isTestUser(username)&&!load('photoPromptSeen',false));}
+function maybePhotoPrompt(){if(!shouldPhotoPrompt())return;if($('#modal-nominate')&&!$('#modal-nominate').hidden)return;openModal('photo');}
+function dismissPhotoPrompt(){save('photoPromptSeen',true);closeModals();}
+
 
 // ---------- yesterday's winner splash (once per day per device) ----------
 async function maybeSplash(){
@@ -663,7 +672,7 @@ async function refreshProfile(){
     if(r&&r.status==='ok'&&r.username){if(username!==r.username){username=r.username;save('username',username);renderUser();}save('userSynced',true);save('nameTaken',false);}
   }catch(e){/* keep cached name on network/RPC errors */}
 }
-refreshProfile().then(()=>{if(username){syncUser();syncAvatar();}});
+refreshProfile().then(async()=>{if(username){syncUser();await syncAvatar();}maybePhotoPrompt();});
 renderStartLabel();loadRot();
 // ---------- sign-in code on the welcome page: off in Wordle Masters (code is in Settings) ----------
 const WL_CODE_UNTIL=0;
