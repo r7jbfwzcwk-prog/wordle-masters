@@ -244,6 +244,7 @@ function renderBonusEnd(){
   const local=load(bonusKey(),null);
   const done=local&&local.status&&local.status!=='playing';
   if(btn){btn.hidden=!!done;btn.textContent='Christmas Bonus Round !!';}
+  const hint=$('#end-bonus-hint');if(hint)hint.hidden=!!done;
   if(boardEl){
     if(done){
       boardEl.hidden=false;

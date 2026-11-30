@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body class="dark">
 <div class="xmas-snow xmas-snow-global" aria-hidden="true"></div>
@@ -42,7 +42,10 @@
 
   <main>
     <div id="toaster" aria-live="polite"></div>
-    <div id="bonus-banner" class="bonus-banner" hidden>Christmas Bonus Round !!</div>
+    <div id="bonus-banner" class="bonus-banner" hidden>
+      <div class="bonus-banner-title">Christmas Bonus Round !!</div>
+      <div class="bonus-banner-sub">🎄 Every answer is a Christmas word 🎄</div>
+    </div>
     <div id="start-label" class="start-label" hidden></div>
     <div id="board-container"><div id="board"></div></div>
     <div id="keyboard" aria-label="Keyboard"></div>
@@ -275,6 +278,7 @@
     </div>
       <div id="end-bonus" class="end-bonus" hidden>
         <button type="button" class="btn-primary" id="end-bonus-play">Christmas Bonus Round !!</button>
+        <div id="end-bonus-hint" class="end-bonus-hint">🎄 Every answer is a Christmas word 🎄</div>
         <div id="end-bonus-board" hidden></div>
       </div>
     <div id="rot-box" class="rot-box" hidden></div>
@@ -308,7 +312,7 @@
     <div class="tourney-snow" aria-hidden="true"></div>
     <div class="tourney-crown" aria-hidden="true">👑</div>
     <h2 id="tourney-h">The Christmas Tournament is ON!</h2>
-    <p class="tourney-copy">Every day until 25 December there’s a Christmas Bonus Round after the daily word. Bonus wins earn points — 6 for a first-guess win, down to 1 for six guesses.</p>
+    <p class="tourney-copy">Every day until 25 December there’s a Christmas Bonus Round after the daily word, where every answer is a Christmas-themed word. Bonus wins earn points — 6 for a first-guess win, down to 1 for six guesses.</p>
     <p class="tourney-copy">Those points count on the leaderboard and the Tournament tab, and the champion is crowned on Christmas Day.</p>
     <div class="tourney-actions">
       <button type="button" class="btn-primary" id="tourney-play">Play the Bonus Round</button>
@@ -355,6 +359,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
