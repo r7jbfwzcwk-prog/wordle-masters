@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body class="dark">
 <div class="xmas-snow xmas-snow-global" aria-hidden="true"></div>
@@ -76,6 +76,20 @@
   </div>
 </section>
 
+
+<section class="screen win-screen champ-screen" id="screen-champ" aria-label="Christmas Tournament champion" hidden>
+  <div class="confetti" id="champ-confetti" aria-hidden="true"></div>
+  <div class="win-inner">
+    <div class="win-crown">👑</div>
+    <div class="win-word" id="champ-title">Christmas Tournament Champion</div>
+    <div class="champ-avs" id="champ-avs"></div>
+    <div class="champ-names" id="champ-names"></div>
+    <div class="win-for" id="champ-for"></div>
+    <div class="win-score" id="champ-score"></div>
+    <div class="win-skip">Tap to skip</div>
+  </div>
+</section>
+
 <!-- Calendar screen -->
 <section class="screen" id="screen-cal" aria-label="Daily challenge calendar" hidden>
   <div class="cal-inner">
@@ -119,6 +133,7 @@
     <div class="tabs" role="tablist">
       <button class="tab active" data-tab="today" role="tab">Today</button>
       <button class="tab" data-tab="all" role="tab">All time</button>
+      <button class="tab" data-tab="tourney" role="tab" id="tab-tourney" hidden>Tournament</button>
     </div>
     <div id="board-sub" class="board-sub"></div>
     <div class="board-box"><div id="board-list" class="board-list"></div><div class="dot-legend" aria-hidden="true"><span class="on-dot"></span>Live now<span class="on-dot idle"></span>Started, not finished</div></div>
@@ -250,6 +265,7 @@
       <div class="end-tabs" role="tablist">
         <button type="button" class="end-tab active" data-endtab="all" role="tab" aria-selected="true">All-time</button>
         <button type="button" class="end-tab" data-endtab="today" role="tab" aria-selected="false">Daily</button>
+        <button type="button" class="end-tab end-tab-tourney" data-endtab="tourney" role="tab" aria-selected="false" id="end-tab-tourney" hidden>Tournament</button>
       </div>
       <div id="end-pick" class="end-pick" hidden>
         <div class="end-pick-h">🎉 It’s your turn to pick tomorrow’s word</div>
@@ -324,6 +340,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

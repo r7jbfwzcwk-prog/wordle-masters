@@ -254,6 +254,45 @@ async function resumeBonusIfNeeded(){
   if(local&&local.status==='playing')await enterBonus(true);
 }
 
+
+function tourneyOn(){if(xmasOn()||(typeof bonusSeason==='function'&&bonusSeason()))return true;
+  const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const g=t=>+p.find(x=>x.type===t).value;return g('month')===12&&g('day')>=1&&g('day')<=28;}
+function champPreview(){const q=(qs.get('champion')||'').toLowerCase();return q==='1'||q==='true'||q==='yes';}
+function showTourneyTabs(){const on=tourneyOn();
+  document.querySelectorAll('#tab-tourney,#end-tab-tourney').forEach(el=>{if(!el)return;el.hidden=!on;el.classList.add('tab-tourney');});}
+function bonusMark(pts){pts=+pts||0;if(pts<=0)return '';
+  return `<span class="bonus-tag" title="Includes Christmas bonus points"><span class="cane" aria-hidden="true">🍭</span>+${pts} bonus</span>`;}
+function tournamentHTML(rows){const me=(username||'').toLowerCase();
+  if(!rows.length)return '<div class="board-empty">No tournament points yet. Win a Christmas bonus round to get on the board.</div>';
+  return rows.map(r=>{const mine=r.username&&r.username.toLowerCase()===me;
+    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,20)}${nameHTML(r.username,false)}</div><div class="vl">${r.points} pts<span class="bonus-tag"><span class="cane" aria-hidden="true">🍭</span>bonus</span><small>${r.wins} bonus ${r.wins===1?'win':'wins'} · ${r.played} played</small></div></div>`;}).join('');}
+
+async function maybeChampion(){
+  if(!champPreview()&&!tourneyOn())return;
+  try{
+    const r=await rpc('get_tournament_champion',{p_preview:champPreview()});
+    if(!r||r.status!=='show'||!Array.isArray(r.champions)||!r.champions.length)return;
+    const tied=!!r.tied||r.champions.length>1;
+    $('#champ-title').textContent=tied?'Christmas Tournament Champions':'Christmas Tournament Champion';
+    $('#champ-for').textContent=tied?'Joint winners of the 1–25 December bonus tournament':'Winner of the 1–25 December bonus tournament';
+    $('#champ-score').textContent=r.points+' pt'+(r.points===1?'':'s');
+    const av=$('#champ-avs');av.innerHTML='';
+    const names=$('#champ-names');names.innerHTML='';
+    r.champions.forEach(c=>{
+      av.innerHTML+=`<span class="win-av">${avatarHTML(c.username,c.avatar_url,tied?72:120)}</span>`;
+      const d=document.createElement('div');d.className='champ-one';d.textContent='@'+c.username;names.appendChild(d);
+    });
+    const cf=$('#champ-confetti');if(cf){cf.innerHTML='';const cols=['#c4232c','#1f7a3a','#f5d76e','#ffffff','#c9a227','#e23d3d'];
+      for(let i=0;i<80;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cols[i%cols.length];
+        p.style.animationDuration=(2.2+Math.random()*1.8)+'s';p.style.animationDelay=(Math.random()*1.2)+'s';p.style.transform=`rotate(${Math.random()*360}deg)`;cf.appendChild(p);}}
+    const s=$('#screen-champ');if(!s)return;
+    s.classList.remove('leaving');s.hidden=false;
+    await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;s.onclick=null;res();};s.onclick=fin;setTimeout(fin,4500);});
+    s.classList.add('leaving');setTimeout(()=>{s.hidden=true;s.classList.remove('leaving');},350);
+  }catch(e){}
+}
+
 const board=$('#board'),kb=$('#keyboard');
 const rows=[];
 for(let r=0;r<6;r++){const row=document.createElement('div');row.className='row';const tiles=[];
@@ -372,12 +411,12 @@ function alltimeHTML(rows,compact){const me=(username||'').toLowerCase();
   if(!rows.length)return '<div class="board-empty">No results yet.</div>';
   const av=compact?20:26;
   return rows.map(r=>{const mine=r.username.toLowerCase()===me;
-    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">${r.wins} wins<small>${r.win_pct}% · ${r.avg_guesses??'–'} avg · 🔥${r.current_streak}</small></div></div>`;}).join('');}
+    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">${r.wins} wins${bonusMark(r.bonus_pts)}<small>${r.win_pct}% · ${r.avg_guesses??'–'} avg · 🔥${r.current_streak}</small></div></div>`;}).join('');}
 function dailyEndHTML(rows,live){const me=(username||'').toLowerCase();
   const av=20;
   const liveH=(live||[]).map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">…</div></div>`).join('');
   const fin=rows.map(r=>{const mine=r.username.toLowerCase()===me;
-    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join('');
+    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join('');
   return liveH+fin||'<div class="board-empty">No results yet.</div>';}
 let endTab='all';
 async function loadEndBoard(){const list=$('#end-board-list');if(!list)return;
@@ -385,13 +424,17 @@ async function loadEndBoard(){const list=$('#end-board-list');if(!list)return;
   const tab=endTab;
   try{if(!rotTried)await loadRot();await refreshOnline();
     if(tab!==endTab)return;
-    if(tab==='today'){
+    if(tab==='tourney'){
+      list.classList.add('tourney-list');
+      list.innerHTML=tournamentHTML(await rpc('get_tournament_board',{p_limit:50})||[]);
+    }else if(tab==='today'){
+      list.classList.remove('tourney-list');
       const rows=await rpc('get_today_board',{p_puzzle:puzzleNo,p_limit:50})||[];
       if(tab!==endTab)return;
       const names=new Set(rows.map(r=>String(r.username).toLowerCase()));
       const live=(onlineRows||[]).filter(r=>!names.has(String(r.username).toLowerCase()));
       list.innerHTML=dailyEndHTML(rows,live);
-    }else list.innerHTML=alltimeHTML(await rpc('get_alltime_board',{p_limit:50}),true);
+    }else{list.classList.remove('tourney-list');list.innerHTML=alltimeHTML(await rpc('get_alltime_board',{p_limit:50}),true);}
   }catch(e){if(tab===endTab)list.innerHTML='<div class="board-empty">Leaderboard unavailable right now. Check your connection.</div>';}}
 function renderEndPanel(){
   endTab='all';
@@ -705,20 +748,21 @@ if(!paintPresence._t)paintPresence._t=setInterval(async()=>{
 async function loadBoard(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===boardTab));
   const list=$('#board-list'),sub=$('#board-sub');list.innerHTML='<div class="board-empty">Loading…</div>';
-  sub.textContent=boardTab==='today'?`Puzzle #${puzzleNo} · fewest guesses, then earliest finish`:'Most wins, then win %, then avg guesses';
+  sub.textContent=boardTab==='tourney'?'Christmas Tournament · bonus points, 1–25 December':boardTab==='today'?`Puzzle #${puzzleNo} · fewest guesses, then earliest finish`:'Most wins, then bonus points, then win %, then avg guesses';
   const tab=boardTab;
   try{if(!rotTried)await loadRot();if(tab==='today')await refreshOnline();
-    const rows=tab==='today'?await rpc('get_today_board',{p_puzzle:puzzleNo,p_limit:50}):await rpc('get_alltime_board',{p_limit:50});
+    const rows=tab==='tourney'?await rpc('get_tournament_board',{p_limit:50}):tab==='today'?await rpc('get_today_board',{p_puzzle:puzzleNo,p_limit:50}):await rpc('get_alltime_board',{p_limit:50});
     if(tab!==boardTab)return;
+    list.classList.toggle('tourney-list',tab==='tourney');
     const me=(username||'').toLowerCase();
     const fin=new Set(rows.map(r=>r.username.toLowerCase()));
     const pending=tab==='today'?onlineRows.filter(r=>!fin.has(String(r.username).toLowerCase())):[];
     const liveNow=pending.filter(r=>r.status!=='idle'), idle=pending.filter(r=>r.status==='idle');
-    if(!rows.length&&!pending.length){list.innerHTML='<div class="board-empty">'+(tab==='today'?'No results yet today. Be the first!':'No results yet.')+'</div>';return;}
+    if(!rows.length&&!pending.length){list.innerHTML='<div class="board-empty">'+(tab==='tourney'?'No tournament points yet. Win a Christmas bonus round to get on the board.':tab==='today'?'No results yet today. Be the first!':'No results yet.')+'</div>';return;}
     const pendRow=r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">…</div></div>`;
     const liveHtml=(liveNow.length?'<div class="live-h"><span class="on-dot"></span>Playing now</div>'+liveNow.map(pendRow).join(''):'')+(idle.length?'<div class="live-h"><span class="on-dot idle"></span>Started, not finished</div>'+idle.map(pendRow).join(''):'')+((liveNow.length||idle.length)&&rows.length?'<div class="live-h">Finished</div>':'');
     list.innerHTML=liveHtml+(tab==='today'?rows.map(r=>{const mine=r.username.toLowerCase()===me;
-      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★ hard</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join(''):alltimeHTML(rows));
+      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★ hard</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join(''):tab==='tourney'?tournamentHTML(rows):alltimeHTML(rows));
   }catch(e){if(tab===boardTab)list.innerHTML='<div class="board-empty">Leaderboard unavailable right now. Check your connection.</div>';}
 }
 $('#btn-board').onclick=()=>{openModal('board');loadBoard();};
@@ -767,7 +811,7 @@ async function openDay(n){openModal('day');
     if(n===puzzleNo){if(!rotTried)await loadRot();await refreshOnline();}
     if(!rows.length&&!live.length){list.innerHTML='<div class="board-empty">Nobody played this day</div>';return;}
     const me=(username||'').toLowerCase();
-    list.innerHTML=(live.length?'<div class="live-h"><span class="live-dot"></span>Playing now · tap to watch</div>'+live.map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">${r.guesses}/6…</div></div>`).join('')+(rows.length?'<div class="live-h">Finished</div>':''):'')+rows.map(r=>`<div class="brow${r.username.toLowerCase()===me?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6</div></div>`).join('');
+    list.innerHTML=(live.length?'<div class="live-h"><span class="live-dot"></span>Playing now · tap to watch</div>'+live.map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">${r.guesses}/6…</div></div>`).join('')+(rows.length?'<div class="live-h">Finished</div>':''):'')+rows.map(r=>`<div class="brow${r.username.toLowerCase()===me?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}</div></div>`).join('');
   }catch(e){list.innerHTML='<div class="board-empty">Couldn’t load this day. Check your connection.</div>';}
 }
 $('#day-list').addEventListener('click',e=>{const b=e.target.closest('.pname');const n=Number(($('#day-h').textContent.match(/\d+/)||[0])[0]);if(b&&n)viewPlayer(b.dataset.user,n,'day');});
@@ -811,7 +855,7 @@ async function maybeSplash(){
   await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;s.onclick=null;res();};s.onclick=fin;setTimeout(fin,4000);});
 }
 let calFromGame=false;
-async function goCalendar(){calFromGame=false;await maybeSplash();openCalendar();}
+async function goCalendar(){calFromGame=false;await maybeSplash();await maybeChampion();openCalendar();}
 
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{boardTab=t.dataset.tab;loadBoard();});
 
@@ -827,7 +871,7 @@ document.addEventListener('keydown',e=>{
 });
 
 // ---------- init ----------
-applySettings();restore();renderUser();sizeBoard();
+applySettings();restore();renderUser();sizeBoard();showTourneyTabs();
 (function bindBonus(){const play=$('#bonus-play'),later=$('#bonus-later'),endBtn=$('#end-bonus-play');
   if(play)play.onclick=()=>enterBonus(false);
   if(later)later.onclick=()=>{closeModals();if(isMyPendingPick())openNominate();else if(!maybeShowPoke())openModal('end');};

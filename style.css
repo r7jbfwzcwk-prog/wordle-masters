@@ -415,3 +415,30 @@ body.xmas-bonus .bonus-modal h2, #modal-bonus h2{
   body.xmas .xmas-snow, body.xmas .xmas-snow-global{display:none}
   .xmas-flake{animation:none}
 }
+
+/* ---- Bonus points on regular boards + Christmas Tournament ---- */
+.cane{display:inline-block;font-style:normal;font-size:.9em;margin:0 2px 0 0;vertical-align:-1px}
+.bonus-tag{display:inline-block;margin-left:6px;padding:1px 6px 1px 4px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.02em;
+  color:#7a1218;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><path d='M-2 12L12-2' stroke='%23c4232c' stroke-width='2' opacity='.28'/></svg>");
+  border:1.5px solid #c4232c;vertical-align:2px;line-height:1.4;white-space:nowrap}
+.brow.me .bonus-tag{background-color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.end-board .bonus-tag{margin-left:4px;padding:1px 5px 1px 3px;font-size:9px}
+#board-list.tourney-list .brow .vl{font-weight:700}
+#board-list.tourney-list .brow .vl small{font-weight:400}
+.tabs .tab-tourney,.end-tabs .end-tab-tourney{
+  border:1px solid #c9a227;background:rgba(196,35,44,.12);
+}
+body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
+  background:repeating-linear-gradient(135deg,#c4232c 0 8px,#f4f4f4 8px 12px,#1f7a3a 12px 20px,#f4f4f4 20px 24px);
+  color:#111;text-shadow:0 0 3px #fff;border-color:#c9a227;
+}
+.champ-screen{background:radial-gradient(circle at 50% 36%,#5c1020 0%,#1a0c10 68%)}
+.champ-screen .win-word{color:#f5d76e;letter-spacing:.04em}
+.champ-screen .win-for{color:#f4f4f4}
+.champ-names{margin-top:8px}
+.champ-names .champ-one{font-family:'Karnak',Georgia,serif;font-size:28px;font-weight:700;color:#fff;margin:4px 0}
+.champ-screen .win-score{color:#f5d76e;font-size:22px;margin-top:10px}
+
+.champ-avs{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+.champ-avs .win-av{display:inline-flex}
+#tab-tourney[hidden],#end-tab-tourney[hidden]{display:none}
