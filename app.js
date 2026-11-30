@@ -1,5 +1,6 @@
 (function(){
 'use strict';
+let bonusPlay=false;
 const NAME='Wordle Masters';             // rename the game here (and in index.html <title>/<h1>)
 const EPOCH=Date.UTC(2026,10,14);   // puzzle #1 = 14 Nov 2026 (local date)
 const ANSWERS=window.DF_ANSWERS, VALID=new Set(window.DF_VALID);
@@ -18,7 +19,7 @@ if(isLocal&&qs.has('debug')){window.__wb={answer,puzzleNo};console.log('[debug] 
 
 // ---------- storage ----------
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(LS+k));return v==null?d:v;}catch(e){return d;}};
-const save=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v));}catch(e){}};
+const save=(k,v)=>{try{if(k==='state'&&bonusPlay){localStorage.setItem(LS+(typeof bonusKey==='function'?bonusKey():'bonus'),JSON.stringify(v));return;}localStorage.setItem(LS+k,JSON.stringify(v));}catch(e){}};
 const settings=Object.assign({hard:false,dark:true,contrast:false},load('settings',{}));
 let stats=Object.assign({played:0,wins:0,cur:0,max:0,dist:[0,0,0,0,0,0],lastWon:null,lastPlayed:null},load('stats',{}));
 let state=load('state',null);
@@ -67,11 +68,191 @@ function applyXmas(){
     document.querySelectorAll('.xmas-bar').forEach(el=>{if(el.dataset.ready)return;el.dataset.ready='1';
       let h='<span class="xmas-wire"></span><span class="xmas-holly xmas-holly-l"></span><span class="xmas-holly xmas-holly-c"></span><span class="xmas-holly xmas-holly-r"></span>';
       for(let i=0;i<20;i++)h+=`<span class="xmas-bulb" style="--i:${i};--c:${cols[i%cols.length]}"></span>`;el.innerHTML=h;});
-    const snow=$('.xmas-snow');if(snow&&!snow.dataset.ready){snow.dataset.ready='1';let h='';
-      for(let i=0;i<22;i++)h+=`<span class="xmas-flake" style="left:${(i*4.6+(i*17)%11)+1}%;--dur:${9+(i*3)%8}s;--delay:${-((i*1.15)%10)}s;width:${3+i%4}px;height:${3+i%4}px;opacity:${.32+.12*(i%3)}"></span>`;
-      snow.innerHTML=h;}}
+    if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      document.querySelectorAll('.xmas-snow').forEach(snow=>{if(snow.dataset.ready)return;snow.dataset.ready='1';let h='';
+        for(let i=0;i<48;i++){const size=2.5+(i%5);
+          h+=`<span class="xmas-flake" style="left:${(i*7.3+(i*13)%17)+.5}%;--dur:${8+(i*5)%10}s;--delay:${-((i*1.07)%12)}s;width:${size}px;height:${size}px;opacity:${.22+.1*(i%5)}"></span>`;}
+        snow.innerHTML=h;});}}
 }
 applyXmas();
+
+function bonusPreview(){const b=(qs.get('bonus')||'').toLowerCase();return b==='1'||b==='true'||b==='yes';}
+function bonusForcedOff(){const b=(qs.get('bonus')||'').toLowerCase();return b==='0'||b==='false'||b==='no';}
+function inXmasWindow(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const g=t=>+p.find(x=>x.type===t).value;return g('month')===12&&g('day')>=1&&g('day')<=25;}
+function bonusSeason(){if(bonusForcedOff()||!xmasOn())return false;return inXmasWindow()||bonusPreview();}
+let bonusAnswer=null,bonusMeta=null,bonusBusy=false;
+function bonusKey(){const y=bonusMeta&&bonusMeta.year,d=bonusMeta&&bonusMeta.day;return y&&d?'bonus:'+y+'-'+d:'bonus';}
+
+function setBonusUI(on){
+  document.body.classList.toggle('xmas-bonus',on);
+  const b=$('#bonus-banner');if(b)b.hidden=!on;
+}
+
+async function fetchBonusStatus(){
+  if(!bonusSeason())return {status:'inactive'};
+  try{return await rpc('get_bonus_status',{p_device:deviceId,p_preview:bonusPreview()})||{status:'inactive'};}
+  catch(e){return {status:'error'};}
+}
+
+function clearBoardUI(){
+  rows.forEach(r=>r.tiles.forEach(t=>{t.textContent='';t.dataset.state='empty';t.classList.remove('bounce','flip-in','flip-out');}));
+  Object.values(keyEls).forEach(k=>{delete k.dataset.state;});
+  current='';updateEnter();
+}
+
+function paintGuess(ri,guess,res,animate){
+  const r=rows[ri];if(!r)return;
+  r.tiles.forEach((t,i)=>{t.textContent=guess[i];
+    if(!animate){t.dataset.state=res[i];return;}
+    setTimeout(()=>{t.classList.add('flip-in');
+      setTimeout(()=>{t.classList.remove('flip-in');t.dataset.state=res[i];t.classList.add('flip-out');
+        setTimeout(()=>t.classList.remove('flip-out'),250);},250);},i*300);});
+  if(res)colorKeys(guess,res);
+}
+
+function regularSnapshot(){return {puzzle:state.puzzle,guesses:state.guesses.slice(),status:state.status,hard:state.hard,startWord:state.startWord,startBy:state.startBy,startSkipped:state.startSkipped,pendingSubmit:state.pendingSubmit};}
+
+async function enterBonus(resume){
+  if(bonusPlay)return;
+  const st=await fetchBonusStatus();
+  if(!st||st.status!=='ok'){toast('Bonus round isn’t available right now',1800);return false;}
+  bonusMeta={year:st.year,day:st.day};
+  if(st.played){bonusAnswer=st.answer||null;return 'played';}
+  closeModals();
+  const saved=load(bonusKey(),null);
+  let guesses=[],scores=[];
+  if(resume&&saved&&saved.status==='playing'&&Array.isArray(saved.guesses)){guesses=saved.guesses.slice();scores=saved.scores||[];}
+  else if(st.in_progress&&Array.isArray(st.words)){guesses=st.words.slice();scores=st.scores||[];}
+  // Keep the regular result on disk; switch in-memory state to a fresh bonus board.
+  save('state',state);
+  save('regularHold',regularSnapshot());
+  bonusPlay=true;bonusAnswer=null;
+  state={puzzle:state.puzzle,guesses:[],status:'playing',hard:!!settings.hard,startWord:state.startWord,startBy:state.startBy,startSkipped:state.startSkipped,pendingSubmit:false};
+  setBonusUI(true);clearBoardUI();
+  if(guesses.length){
+    state.guesses=guesses.slice();
+    state.scores=scores.slice();
+    guesses.forEach((g,i)=>paintGuess(i,g,scores[i]||score(g,bonusAnswer||g),false));
+    save(bonusKey(),{status:'playing',guesses:state.guesses,scores:state.scores,startWord:state.startWord,year:bonusMeta.year,day:bonusMeta.day});
+    return true;
+  }
+  const start=state.startWord||null;
+  save(bonusKey(),{status:'playing',guesses:[],scores:[],startWord:start,year:bonusMeta.year,day:bonusMeta.day});
+  if(start){const r=await applyBonusGuess(start,true);if(r&&(r.won||r.lost)){setTimeout(afterBonusFinish, r.won?1600:1800);} }
+  return true;
+}
+
+async function applyBonusGuess(guess,silent){
+  const res=await rpc('play_bonus_guess',{p_device:deviceId,p_guess:guess,p_preview:bonusPreview()});
+  if(!res||res.status==='inactive')throw new Error('inactive');
+  if(res.status==='invalid')throw new Error('invalid');
+  if(res.status==='already'&&res.won!=null){
+    bonusAnswer=res.answer||null;
+    return res;
+  }
+  if(res.status!=='ok')throw new Error(res.status||'error');
+  const scores=res.scores||[];
+  const ri=state.guesses.length;
+  if(state.guesses[state.guesses.length-1]!==guess)state.guesses.push(guess);
+  state.scores=(state.scores||[]).concat([scores]);
+  if(res.won){state.status='won';bonusAnswer=res.answer||guess;}
+  else if(res.lost){state.status='lost';bonusAnswer=res.answer||null;}
+  save(bonusKey(),{status:state.status,guesses:state.guesses,scores:state.scores,startWord:state.startWord,year:bonusMeta&&bonusMeta.year,day:bonusMeta&&bonusMeta.day,won:res.won,answer:bonusAnswer});
+  paintGuess(ri,guess,scores,!silent);
+  return res;
+}
+
+async function submitBonus(){
+  if(current.length<5){shake();return toast('Not enough letters');}
+  if(!VALID.has(current)){shake();return toast('Not a real word');}
+  if(state.hard){const e=hardModeError(current);if(e){shake();return toast(e);}}
+  if(state.guesses.includes(current)){shake();return toast('Already tried');}
+  const guess=current;busy=true;current='';updateEnter();
+  try{
+    const res=await applyBonusGuess(guess,false);
+    const won=!!res.won,lost=!!res.lost;
+    const wait=4*300+500;
+    setTimeout(()=>{busy=false;
+      if(won){const msgs=['Genius','Magnificent','Impressive','Splendid','Great','Phew'];
+        toast(msgs[Math.min(state.guesses.length,6)-1],2000);
+        const r=rows[state.guesses.length-1];
+        if(r)r.tiles.forEach((t,i)=>setTimeout(()=>{t.classList.add('bounce');setTimeout(()=>t.classList.remove('bounce'),1000);},i*100));
+        setTimeout(afterBonusFinish,2400);}
+      else if(lost){toast((bonusAnswer||'????').toUpperCase(),-1);setTimeout(afterBonusFinish,2400);}
+    },wait);
+  }catch(e){
+    busy=false;current=guess;renderCurrent();
+    toast(e.message==='inactive'?'Bonus round isn’t available':'No connection, try again',1800);
+  }
+}
+
+function afterBonusFinish(){
+  setBonusUI(true);
+  closeModals();
+  openModal('end');
+  renderBonusEnd();
+}
+
+function leaveBonusToRegular(){
+  const hold=load('regularHold',null);
+  if(hold){state=Object.assign({},hold);save('state',state);}
+  bonusPlay=false;bonusAnswer=null;
+  setBonusUI(false);
+}
+
+async function maybeOfferBonus(){
+  if(!bonusSeason())return false;
+  const st=await fetchBonusStatus();
+  if(!st||st.status!=='ok')return false;
+  bonusMeta={year:st.year,day:st.day};
+  if(st.played){renderBonusEnd();return false;}
+  if(st.in_progress){await enterBonus(true);return true;}
+  const local=load(bonusKey(),null);
+  if(local&&local.status&&local.status!=='playing'){renderBonusEnd();return false;}
+  if(local&&local.status==='playing'){await enterBonus(true);return true;}
+  openModal('bonus');return true;
+}
+
+function renderBonusEnd(){
+  const box=$('#end-bonus'),boardEl=$('#end-bonus-board'),btn=$('#end-bonus-play');
+  if(!box)return;
+  if(!bonusSeason()){box.hidden=true;return;}
+  box.hidden=false;
+  const local=load(bonusKey(),null);
+  const done=local&&local.status&&local.status!=='playing';
+  if(btn){btn.hidden=!!done;btn.textContent='Christmas Bonus Round !!';}
+  if(boardEl){
+    if(done){
+      boardEl.hidden=false;
+      const n=local.won?local.guesses.length:'X';
+      boardEl.innerHTML=`<div class="bonus-lb-h">Your bonus: ${n}/6</div><div id="bonus-lb-list" class="board-list"></div>`;
+      loadBonusBoard();
+    }else boardEl.hidden=true;
+  }
+}
+
+async function loadBonusBoard(){
+  const list=$('#bonus-lb-list');if(!list)return;
+  try{
+    const rows=await rpc('get_bonus_board',{p_preview:bonusPreview(),p_limit:20})||[];
+    const me=(username||'').toLowerCase();
+    list.innerHTML=rows.length?rows.map(r=>{
+      const mine=r.username&&r.username.toLowerCase()===me;
+      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6</div></div>`;
+    }).join(''):'<div class="rot-s" style="text-align:center">Be the first on today’s bonus board</div>';
+  }catch(e){list.innerHTML='';}
+}
+
+async function resumeBonusIfNeeded(){
+  if(!bonusSeason()||state.status==='playing')return;
+  const st=await fetchBonusStatus();
+  if(!st||st.status!=='ok')return;
+  bonusMeta={year:st.year,day:st.day};
+  if(st.in_progress){await enterBonus(true);return;}
+  const local=load(bonusKey(),null);
+  if(local&&local.status==='playing')await enterBonus(true);
+}
 
 const board=$('#board'),kb=$('#keyboard');
 const rows=[];
@@ -108,7 +289,7 @@ let current='',busy=false;
 const rowIdx=()=>state.guesses.length;
 function updateEnter(){const k=kb.querySelector('.key[data-key=enter]');if(k)k.classList.toggle('ready',state.status==='playing'&&current.length===5&&VALID.has(current));}
 let liveBusy=false,liveDirty=false;
-async function pushLive(){if(!username||!load('userSynced',false)||state.status!=='playing')return;
+async function pushLive(){if(bonusPlay||!username||!load('userSynced',false)||state.status!=='playing')return;
   if(liveBusy){liveDirty=true;return;}liveBusy=true;
   try{await rpc('save_progress',{p_device:deviceId,p_puzzle:state.puzzle,p_words:state.guesses.slice(0,5),p_typing:current});}catch(e){}
   liveBusy=false;if(liveDirty){liveDirty=false;pushLive();}}
@@ -130,6 +311,7 @@ function press(k){
 }
 
 function submit(){
+  if(bonusPlay)return submitBonus();
   if(current.length<5){shake();return toast('Not enough letters');}
   if(!VALID.has(current)){shake();return toast('Not a real word');}
   if(state.hard){const e=hardModeError(current);if(e){shake();return toast(e);}}
@@ -153,6 +335,7 @@ function submit(){
 }
 
 function updateStats(won){
+  if(bonusPlay)return;
   const hist=load('history',{});hist[puzzleNo]={won,guesses:state.guesses.length};save('history',hist);
   if(stats.lastPlayed===puzzleNo)return;
   stats.played++;stats.lastPlayed=puzzleNo;
@@ -216,7 +399,7 @@ function renderEndPanel(){
   $('#modal-stats').classList.add('end-open');
   const nm=$('#end-game-name');if(nm)nm.textContent=NAME;
   document.querySelectorAll('.end-tab').forEach(t=>{const on=t.dataset.endtab==='all';t.classList.toggle('active',on);t.setAttribute('aria-selected',on?'true':'false');});
-  renderRot();renderPickUI();renderRem();loadEndBoard();
+  renderRot();renderPickUI();renderRem();loadEndBoard();renderBonusEnd();
 }
 document.querySelectorAll('.end-tab').forEach(t=>t.onclick=()=>{
   endTab=t.dataset.endtab;
@@ -232,6 +415,8 @@ setInterval(tick,1000);tick();
 // ---------- share ----------
 function shareText(){const sq={correct:settings.contrast?'🟧':'🟩',present:settings.contrast?'🟦':'🟨',absent:settings.dark?'⬛':'⬜'};
   const n=state.status==='won'?state.guesses.length:'X';
+  if(bonusPlay){const ans=bonusAnswer;const row=g=>((state.scores&&state.scores[state.guesses.indexOf(g)])||(ans?score(g,ans):[])).map(s=>sq[s]||'⬜').join('');
+    return `${NAME} Christmas Bonus ${n}/6${state.hard?'*':''}${username?' — @'+username:''}\n\n`+state.guesses.map(row).join('\n');}
   return `${NAME} ${puzzleNo.toLocaleString()} ${n}/6${state.hard?'*':''}${username?' — @'+username:''}\n\n`+state.guesses.map(g=>score(g,answer).map(s=>sq[s]).join('')).join('\n');}
 async function copy(text){
   try{await navigator.clipboard.writeText(text);return true;}catch(e){}
@@ -415,7 +600,7 @@ function maybeShowPoke(){if(!pokeOn()||rot.poked)return false;
   if(!$('#modal-user').hidden&&$('#modal-user').dataset.required)return false;
   if(fromLink){document.querySelectorAll('.screen').forEach(sc=>sc.hidden=true);try{history.replaceState({},'',location.pathname+(location.hash||''));}catch(e){}pokeFromMsg=false;}
   openModal('poke');renderPokeModal();return true;}
-async function afterFinish(){if(!rotTried)await loadRot();if(isMyPendingPick()){openNominate();return;}if(!maybeShowPoke())openModal('end');}
+async function afterFinish(){if(bonusPlay){afterBonusFinish();return;}if(!rotTried)await loadRot();if(await maybeOfferBonus())return;if(isMyPendingPick()){openNominate();return;}if(!maybeShowPoke())openModal('end');}
 function dismissPoke(){save('pokeDismissed',dayKey());closeModals();if(state.status!=='playing')openModal('end');}
 async function doPoke(){if(!deviceId||!pokeOn()||rot.poked)return;
   document.querySelectorAll('[data-poke],#poke-send').forEach(b=>b.disabled=true);
@@ -643,6 +828,12 @@ document.addEventListener('keydown',e=>{
 
 // ---------- init ----------
 applySettings();restore();renderUser();sizeBoard();
+(function bindBonus(){const play=$('#bonus-play'),later=$('#bonus-later'),endBtn=$('#end-bonus-play');
+  if(play)play.onclick=()=>enterBonus(false);
+  if(later)later.onclick=()=>{closeModals();if(isMyPendingPick())openNominate();else if(!maybeShowPoke())openModal('end');};
+  if(endBtn)endBtn.onclick=()=>enterBonus(false);
+  const mb=$('#modal-bonus');if(mb)mb.addEventListener('click',e=>{if(e.target===mb||e.target.closest('.close')){if(later)later.click();}});})();
+resumeBonusIfNeeded();
 // ---------- welcome + calendar ----------
 (function(){const words=['WORDLE','MASTERS'],cols=[['g','a','y','g','a','g'],['y','g','a','g','y','a','g']];let k=0;
   words.forEach((w,ri)=>{const row=document.createElement('div');row.className='wl-row';
@@ -679,7 +870,7 @@ $('#cal-back').onclick=()=>{if(calFromGame)openGame();else showScreen('screen-we
 function openCalendar(){renderCal();showScreen('screen-cal');}
 function openGame(){showScreen(null);
   if(!load('seenHelp',false)){save('seenHelp',true);setTimeout(()=>openModal('help'),360);}
-  else if(state.status!=='playing')setTimeout(()=>{if(isMyPendingPick()){openNominate();return;}if(!maybeShowPoke())openModal('end');},500);}
+  else if(state.status!=='playing')setTimeout(()=>afterFinish(),500);}
 afterUserSaved=first=>{if(pokeFromLink()&&maybeShowPoke())return;if(first)goCalendar();};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.poke){pokeFromMsg=true;maybeShowPoke();}});
 $('#btn-start').onclick=()=>{if(!username)openUser(false);

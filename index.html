@@ -14,9 +14,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="dark">
+<div class="xmas-snow xmas-snow-global" aria-hidden="true"></div>
 <div id="app">
   <header>
     <div class="xmas-bar" aria-hidden="true"></div>
@@ -41,6 +42,7 @@
 
   <main>
     <div id="toaster" aria-live="polite"></div>
+    <div id="bonus-banner" class="bonus-banner" hidden>Christmas Bonus Round !!</div>
     <div id="start-label" class="start-label" hidden></div>
     <div id="board-container"><div id="board"></div></div>
     <div id="keyboard" aria-label="Keyboard"></div>
@@ -76,7 +78,6 @@
 
 <!-- Calendar screen -->
 <section class="screen" id="screen-cal" aria-label="Daily challenge calendar" hidden>
-  <div class="xmas-snow" aria-hidden="true"></div>
   <div class="cal-inner">
     <div class="cal-top"><button class="icon" id="cal-back" aria-label="Back">&#8249;</button><h2 class="cal-h">Daily Challenge</h2><span class="cal-user" id="cal-user"></span></div>
     <div class="cal-nav"><button class="icon" id="cal-prev" aria-label="Previous month">&#8249;</button><div id="cal-month"></div><button class="icon" id="cal-next" aria-label="Next month">&#8250;</button></div>
@@ -256,6 +257,10 @@
       </div>
       <div id="end-board" class="end-board"><div id="end-board-list" class="board-list"></div><div class="dot-legend" aria-hidden="true"><span class="on-dot"></span>Live now<span class="on-dot idle"></span>Started, not finished</div></div>
     </div>
+      <div id="end-bonus" class="end-bonus" hidden>
+        <button type="button" class="btn-primary" id="end-bonus-play">Christmas Bonus Round !!</button>
+        <div id="end-bonus-board" hidden></div>
+      </div>
     <div id="rot-box" class="rot-box" hidden></div>
     <div id="rem-box" class="rem-box" hidden></div>
     <div id="stats-footer" hidden>
@@ -264,6 +269,19 @@
       <div class="share-wrap"><button id="btn-share">Share
         <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
       </button></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="overlay" id="modal-bonus" hidden>
+  <div class="modal bonus-modal" role="dialog" aria-labelledby="bonus-h">
+    <button class="close" aria-label="Close">&times;</button>
+    <h2 id="bonus-h">Christmas Bonus Round !!</h2>
+    <p class="bonus-copy">You’ve finished today’s puzzle. Play a festive bonus word — same rules, a Christmas-themed answer, and it won’t touch your streak or the regular leaderboard.</p>
+    <div class="bonus-actions">
+      <button type="button" class="btn-primary" id="bonus-play">Play bonus round</button>
+      <button type="button" class="btn-ghost" id="bonus-later">Maybe later</button>
     </div>
   </div>
 </div>
@@ -306,6 +324,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

@@ -326,11 +326,92 @@ body.xmas .xmas-hat{position:absolute;left:50%;top:0;width:1.62em;height:1.38em;
 .xmas-holly-l{left:88px}
 .xmas-holly-c{left:50%;margin-left:-14px}
 .xmas-holly-r{right:88px}
-.xmas-snow{position:absolute;inset:0;overflow:hidden;z-index:1}
+.xmas-snow{position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none}
 #screen-cal .cal-inner{position:relative;z-index:2}
 .xmas-flake{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 5px rgba(255,255,255,.55);animation:xmas-fall var(--dur) linear infinite;animation-delay:var(--delay)}
 @keyframes xmas-fall{from{transform:translate3d(0,-8px,0)}to{transform:translate3d(22px,110vh,0)}}
 @media (prefers-reduced-motion:reduce){
   .xmas-bulb{animation:none}
   body.xmas .xmas-snow{display:none}
+}
+
+/* ---- Christmas ramped theming + bonus round ---- */
+.xmas-snow-global{position:fixed;inset:0;overflow:hidden;z-index:2500;pointer-events:none}
+body.xmas .xmas-snow{pointer-events:none}
+body.xmas.dark{background:#15261c;--bg:#15261c;--header:#1c3324;--key:#3d5a45;--absent:#3a5240}
+body.xmas:not(.dark){background:#f3efe3;--bg:#f3efe3;--header:#fffaf0}
+body.xmas header{border-bottom-color:#c9a227;box-shadow:0 2px 0 #b4232d}
+body.xmas #board-container{
+  padding:10px 8px 12px;
+  border:6px solid transparent;
+  border-radius:16px;
+  background:
+    linear-gradient(var(--bg),var(--bg)) padding-box,
+    repeating-linear-gradient(45deg,#e23d3d 0 10px,#f4f4f4 10px 20px) border-box;
+  box-shadow:0 0 0 3px #1f7a3a, 0 8px 24px rgba(0,0,0,.25);
+}
+body.xmas .btn-primary,body.xmas .end-pick-btn,body.xmas #btn-share{
+  background:repeating-linear-gradient(135deg,#c4232c 0 10px,#f4f4f4 10px 16px,#1f7a3a 16px 26px,#f4f4f4 26px 32px);
+  color:#1a1a1a;
+  text-shadow:0 0 4px #fff,0 0 1px #fff;
+  border:2px solid #c9a227;
+  box-shadow:0 3px 0 #7a1a1a;
+}
+body.xmas .key[data-key=enter].ready{
+  background:repeating-linear-gradient(135deg,#c4232c 0 8px,#f4f4f4 8px 12px,#1f7a3a 12px 20px,#f4f4f4 20px 24px);
+  color:#111;text-shadow:0 0 3px #fff;
+}
+body.xmas .title{text-shadow:0 1px 0 #c9a227}
+body.xmas .start-label{background:rgba(201,162,39,.15);border:1px solid #c9a227;border-radius:10px;padding:6px 10px}
+.xmas-flake{will-change:transform;pointer-events:none}
+
+.bonus-banner{
+  display:none;text-align:center;font-family:'Karnak',Georgia,serif;
+  font-size:22px;line-height:1.15;letter-spacing:.02em;margin:2px 8px 8px;
+  padding:10px 12px 12px;color:#fff;
+  background:linear-gradient(180deg,#c4232c 0%,#9b1b22 100%);
+  border:4px solid transparent;
+  border-radius:14px;
+  background-image:
+    linear-gradient(180deg,#c4232c,#9b1b22),
+    repeating-linear-gradient(45deg,#e23d3d 0 8px,#fff 8px 16px);
+  background-origin:padding-box,border-box;
+  background-clip:padding-box,border-box;
+  box-shadow:0 0 0 3px #1f7a3a, 0 3px 0 #5c1014;
+  text-shadow:0 2px 0 #5c1014;
+  position:relative;z-index:2;
+}
+body.xmas-bonus .bonus-banner{display:block}
+.bonus-banner:after,.bonus-banner:before{
+  content:'';position:absolute;top:50%;width:18px;height:28px;margin-top:-16px;
+  background:repeating-linear-gradient(90deg,#e23d3d 0 4px,#fff 4px 8px);
+  border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.2);
+}
+.bonus-banner:before{left:-7px;transform:rotate(-18deg)}
+.bonus-banner:after{right:-7px;transform:rotate(18deg)}
+body.xmas-bonus header{background:#4a1220}
+body.xmas-bonus.dark{background:#2a1014;--bg:#2a1014;--header:#4a1220}
+body.xmas-bonus .bonus-modal h2, #modal-bonus h2{
+  font-family:'Karnak',Georgia,serif;color:#c4232c;text-align:center;font-size:26px;margin:8px 0 12px;
+  text-shadow:0 1px 0 #c9a227;text-transform:none;
+}
+#modal-bonus .modal{
+  border:6px solid transparent;
+  background:
+    linear-gradient(var(--header),var(--header)) padding-box,
+    repeating-linear-gradient(45deg,#e23d3d 0 10px,#fff 10px 20px) border-box;
+  box-shadow:0 0 0 3px #1f7a3a, 0 12px 40px rgba(0,0,0,.45);
+}
+#modal-bonus .bonus-copy{text-align:center;font-size:15px;line-height:1.45;margin:0 8px 18px}
+#modal-bonus .bonus-actions{display:flex;flex-direction:column;gap:10px}
+#modal-bonus .btn-ghost{
+  background:transparent;border:2px solid #c9a227;color:inherit;height:48px;border-radius:24px;font:inherit;font-weight:700;cursor:pointer;
+}
+.end-bonus{margin:10px 0 4px}
+.end-bonus .btn-primary{width:100%;height:52px;font-size:16px}
+#end-bonus-board{margin-top:8px}
+#end-bonus-board .bonus-lb-h{font-weight:700;font-size:13px;color:#c9a227;margin:8px 0 4px;text-align:center}
+@media (prefers-reduced-motion:reduce){
+  body.xmas .xmas-snow, body.xmas .xmas-snow-global{display:none}
+  .xmas-flake{animation:none}
 }
