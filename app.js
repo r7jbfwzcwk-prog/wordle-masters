@@ -55,6 +55,7 @@ function hardModeError(guess){
 const $=s=>document.querySelector(s);
 
 function xmasOn(){const q=(qs.get('xmas')||'').toLowerCase();if(q==='1'||q==='true'||q==='yes')return true;if(q==='0'||q==='false'||q==='no')return false;
+  const t=(qs.get('tourney')||'').toLowerCase();if(t==='1'||t==='true'||t==='yes')return true;
   const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const g=t=>+p.find(x=>x.type===t).value;return g('month')===12&&g('day')>=1&&g('day')<=25;}
 function applyXmas(){
@@ -76,13 +77,34 @@ function applyXmas(){
 }
 applyXmas();
 
-function bonusPreview(){const b=(qs.get('bonus')||'').toLowerCase();return b==='1'||b==='true'||b==='yes';}
+function bonusPreview(){const b=(qs.get('bonus')||'').toLowerCase();if(b==='1'||b==='true'||b==='yes')return true;const t=(qs.get('tourney')||'').toLowerCase();return t==='1'||t==='true'||t==='yes';}
 function bonusForcedOff(){const b=(qs.get('bonus')||'').toLowerCase();return b==='0'||b==='false'||b==='no';}
 function inXmasWindow(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const g=t=>+p.find(x=>x.type===t).value;return g('month')===12&&g('day')>=1&&g('day')<=25;}
 function bonusSeason(){if(bonusForcedOff()||!xmasOn())return false;return inXmasWindow()||bonusPreview();}
 let bonusAnswer=null,bonusMeta=null,bonusBusy=false;
 function bonusKey(){const y=bonusMeta&&bonusMeta.year,d=bonusMeta&&bonusMeta.day;return y&&d?'bonus:'+y+'-'+d:'bonus';}
+
+function tourneyPreview(){const q=(qs.get('tourney')||'').toLowerCase();return q==='1'||q==='true'||q==='yes';}
+function tourneyAnnounceWindow(){return tourneyPreview()||inXmasWindow();}
+function fillTourneySnow(){const box=document.querySelector('#modal-tourney .tourney-snow');if(!box||box.dataset.ready)return;box.dataset.ready='1';
+  const cols=['#ffffff','#ffe9e9','#f5d76e','#e8f8ee'];let h='';
+  for(let i=0;i<28;i++)h+=`<i style="left:${Math.random()*100}%;animation-duration:${3.2+Math.random()*3.2}s;animation-delay:${-Math.random()*5}s;width:${3+Math.random()*5}px;height:${3+Math.random()*5}px;background:${cols[i%cols.length]};opacity:${.45+Math.random()*.5}"></i>`;
+  box.innerHTML=h;}
+function offerTourneyAnnounce(){
+  if(!tourneyAnnounceWindow())return false;
+  if(state.puzzle!==puzzleNo)return false;
+  if(!tourneyPreview()&&load('tourneyAnnounceSeen',false))return false;
+  fillTourneySnow();openModal('tourney');
+  if(!tourneyPreview())save('tourneyAnnounceSeen',true);
+  return true;}
+async function continueAfterDaily(){
+  if(state.status==='playing')return;
+  if(offerTourneyAnnounce())return;
+  if(await maybeOfferBonus())return;
+  if(!maybeShowPoke())openModal('end');
+}
+function laterTourneyAnnounce(){closeModals();if(!maybeShowPoke())openModal('end');}
 
 function setBonusUI(on){
   document.body.classList.toggle('xmas-bonus',on);
@@ -622,7 +644,7 @@ async function nominate(e){e.preventDefault();
   if(saveBtn)saveBtn.disabled=true;
   try{const r=await rpc('submit_start_word',{p_device:deviceId,p_puzzle:puzzleNo+1,p_word:w});
     const m={ok:null,already_set:'Already chosen',not_your_turn:'It’s not your turn',not_finished:'Finish today’s puzzle first',too_late:'Too late, the day has ended',same_as_yesterday:'That was today’s starting word. Pick a different one',invalid:'Not a real word'};
-    if(r==='ok'){toast('Locked in! Tomorrow starts with '+w.toUpperCase(),2500);closeModals();if(state.status!=='playing')openModal('end');}
+    if(r==='ok'){toast('Locked in! Tomorrow starts with '+w.toUpperCase(),2500);closeModals();if(state.status!=='playing')setTimeout(()=>continueAfterDaily(),0);}
     else err(m[r]||'Something went wrong');
   }catch(x){err('No connection, try again');}
   if(saveBtn)saveBtn.disabled=false;
@@ -643,7 +665,7 @@ function maybeShowPoke(){if(!pokeOn()||rot.poked)return false;
   if(!$('#modal-user').hidden&&$('#modal-user').dataset.required)return false;
   if(fromLink){document.querySelectorAll('.screen').forEach(sc=>sc.hidden=true);try{history.replaceState({},'',location.pathname+(location.hash||''));}catch(e){}pokeFromMsg=false;}
   openModal('poke');renderPokeModal();return true;}
-async function afterFinish(){if(bonusPlay){afterBonusFinish();return;}if(!rotTried)await loadRot();if(await maybeOfferBonus())return;if(isMyPendingPick()){openNominate();return;}if(!maybeShowPoke())openModal('end');}
+async function afterFinish(){if(bonusPlay){afterBonusFinish();return;}if(!rotTried)await loadRot();if(isMyPendingPick()){openNominate();return;}await continueAfterDaily();}
 function dismissPoke(){save('pokeDismissed',dayKey());closeModals();if(state.status!=='playing')openModal('end');}
 async function doPoke(){if(!deviceId||!pokeOn()||rot.poked)return;
   document.querySelectorAll('[data-poke],#poke-send').forEach(b=>b.disabled=true);
@@ -690,7 +712,7 @@ $('#photo-later')&&($('#photo-later').onclick=dismissPhotoPrompt);
 $('#modal-photo')&&$('#modal-photo').addEventListener('click',e=>{if(e.target===$('#modal-photo')||e.target.closest('.close'))save('photoPromptSeen',true);});
 
 $('#start-label')&&$('#start-label').addEventListener('click',e=>{if(e.target.closest('[data-pick]'))openNominate();});
-$('#modal-nominate')&&$('#modal-nominate').addEventListener('click',e=>{if(e.target===$('#modal-nominate')||e.target.closest('.close')){if(state.status!=='playing')setTimeout(()=>openModal('end'),0);}});
+$('#modal-nominate')&&$('#modal-nominate').addEventListener('click',e=>{if(e.target===$('#modal-nominate')||e.target.closest('.close')){if(state.status!=='playing')setTimeout(()=>continueAfterDaily(),0);}});
 
 $('#modal-poke').addEventListener('click',e=>{if(e.target===$('#modal-poke')||e.target.closest('.close'))dismissPoke();});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{swReg=r;syncPush();}).catch(()=>{});
@@ -837,7 +859,7 @@ $('#ph-remove').onclick=async()=>{try{const r=await avatarCall({remove:true});if
 async function syncAvatar(){if(!username||!load('userSynced',false))return;try{const u=await rpc('get_my_avatar',{p_device:deviceId});if((u||null)!==myAvatar){myAvatar=u||null;save('avatar',myAvatar);renderUser();}}catch(e){}}
 function isTestUser(n){const s=String(n||'').toLowerCase();return s.startsWith('zz_')||s.startsWith('tmp_')||s.startsWith('localtest')||s.startsWith('wbtest')||s.startsWith('wmtest');}
 function shouldPhotoPrompt(){return !!(username&&load('userSynced',false)&&!myAvatar&&!isTestUser(username)&&!load('photoPromptSeen',false));}
-function maybePhotoPrompt(){if(!shouldPhotoPrompt())return;if($('#modal-nominate')&&!$('#modal-nominate').hidden)return;openModal('photo');}
+function maybePhotoPrompt(){if(!shouldPhotoPrompt())return;if($('#modal-nominate')&&!$('#modal-nominate').hidden)return;if($('#modal-tourney')&&!$('#modal-tourney').hidden)return;if($('#modal-bonus')&&!$('#modal-bonus').hidden)return;openModal('photo');}
 function dismissPhotoPrompt(){save('photoPromptSeen',true);closeModals();}
 
 
@@ -876,7 +898,11 @@ applySettings();restore();renderUser();sizeBoard();showTourneyTabs();
   if(play)play.onclick=()=>enterBonus(false);
   if(later)later.onclick=()=>{closeModals();if(isMyPendingPick())openNominate();else if(!maybeShowPoke())openModal('end');};
   if(endBtn)endBtn.onclick=()=>enterBonus(false);
-  const mb=$('#modal-bonus');if(mb)mb.addEventListener('click',e=>{if(e.target===mb||e.target.closest('.close')){if(later)later.click();}});})();
+  const mb=$('#modal-bonus');if(mb)mb.addEventListener('click',e=>{if(e.target===mb||e.target.closest('.close')){if(later)later.click();}});
+  const tp=$('#tourney-play'),tl=$('#tourney-later'),mt=$('#modal-tourney');
+  if(tp)tp.onclick=()=>enterBonus(false);
+  if(tl)tl.onclick=laterTourneyAnnounce;
+  if(mt)mt.addEventListener('click',e=>{if(e.target===mt||e.target.closest('.close'))laterTourneyAnnounce();});})();
 resumeBonusIfNeeded();
 // ---------- welcome + calendar ----------
 (function(){const words=['WORDLE','MASTERS'],cols=[['g','a','y','g','a','g'],['y','g','a','g','y','a','g']];let k=0;

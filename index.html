@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body class="dark">
 <div class="xmas-snow xmas-snow-global" aria-hidden="true"></div>
@@ -302,6 +302,21 @@
   </div>
 </div>
 
+<div class="overlay" id="modal-tourney" hidden>
+  <div class="modal tourney-modal" role="dialog" aria-labelledby="tourney-h">
+    <button class="close" aria-label="Close">&times;</button>
+    <div class="tourney-snow" aria-hidden="true"></div>
+    <div class="tourney-crown" aria-hidden="true">👑</div>
+    <h2 id="tourney-h">The Christmas Tournament is ON!</h2>
+    <p class="tourney-copy">Every day until 25 December there’s a Christmas Bonus Round after the daily word. Bonus wins earn points — 6 for a first-guess win, down to 1 for six guesses.</p>
+    <p class="tourney-copy">Those points count on the leaderboard and the Tournament tab, and the champion is crowned on Christmas Day.</p>
+    <div class="tourney-actions">
+      <button type="button" class="btn-primary" id="tourney-play">Play the Bonus Round</button>
+      <button type="button" class="btn-ghost" id="tourney-later">Later</button>
+    </div>
+  </div>
+</div>
+
 <!-- Settings modal -->
 <div class="overlay" id="modal-settings" hidden>
   <div class="modal" role="dialog" aria-labelledby="set-h">
@@ -340,6 +355,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

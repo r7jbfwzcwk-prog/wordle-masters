@@ -442,3 +442,31 @@ body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
 .champ-avs{display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
 .champ-avs .win-av{display:inline-flex}
 #tab-tourney[hidden],#end-tab-tourney[hidden]{display:none}
+
+/* ---- Christmas Tournament launch announcement ---- */
+#modal-tourney .modal{
+  position:relative;overflow:hidden;text-align:center;padding-top:16px;
+  border:6px solid transparent;
+  background:
+    linear-gradient(#2a1018,#1a0c10) padding-box,
+    repeating-linear-gradient(45deg,#e23d3d 0 10px,#fff 10px 20px) border-box;
+  box-shadow:0 0 0 3px #1f7a3a, 0 12px 40px rgba(0,0,0,.45);
+}
+#modal-tourney .tourney-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#modal-tourney .tourney-snow i{position:absolute;top:-12px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.85;animation:tourney-fall linear infinite}
+#modal-tourney .tourney-crown{position:relative;z-index:2;font-size:52px;line-height:1;margin:4px 0 2px;filter:drop-shadow(0 3px 0 #7a1218)}
+#modal-tourney h2{
+  position:relative;z-index:2;font-family:'Karnak',Georgia,serif;color:#f5d76e;text-align:center;
+  font-size:26px;line-height:1.2;margin:6px 12px 12px;text-shadow:0 2px 0 #7a1218;text-transform:none;
+}
+#modal-tourney .tourney-copy{position:relative;z-index:2;text-align:center;font-size:15px;line-height:1.45;margin:0 10px 8px;color:#f4f4f4}
+#modal-tourney .tourney-copy + .tourney-copy{margin-bottom:18px}
+#modal-tourney .tourney-actions{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px}
+#modal-tourney #tourney-play{height:56px;font-size:17px;width:100%;font-weight:800}
+#modal-tourney .btn-ghost{
+  background:transparent;border:2px solid #c9a227;color:#f4f4f4;height:48px;border-radius:24px;font:inherit;font-weight:700;cursor:pointer;
+}
+@keyframes tourney-fall{to{transform:translateY(520px);}}
+@media (prefers-reduced-motion:reduce){
+  #modal-tourney .tourney-snow{display:none}
+}
