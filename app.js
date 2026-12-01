@@ -901,31 +901,6 @@ document.addEventListener('keydown',e=>{
   else if(/^[a-zA-Z]$/.test(e.key))press(e.key.toLowerCase());
 });
 
-
-let santaLater=false;
-function otherModalOpen(){return [...document.querySelectorAll('.overlay')].some(o=>o.id!=='modal-santa'&&!o.hidden);}
-async function maybeShowPlayerMessage(){
-  if(!deviceId||bonusPlay||santaLater)return;
-  if(state&&state.status==='playing')return;
-  if(otherModalOpen())return;
-  if($('#screen-champ')&&!$('#screen-champ').hidden)return;
-  if($('#screen-win')&&!$('#screen-win').hidden)return;
-  let msg=null;
-  try{msg=await rpc('get_player_message',{p_device:deviceId});}catch(e){return;}
-  if(!msg||msg.status!=='ok')return;
-  if(otherModalOpen()||bonusPlay||(state&&state.status==='playing'))return;
-  const h=$('#santa-h'),c=$('#santa-copy'),b=$('#santa-play');
-  if(h&&msg.title)h.textContent=msg.title;
-  if(c&&msg.body)c.textContent=msg.body;
-  if(b&&msg.cta)b.textContent=msg.cta;
-  openModal('santa');
-}
-function laterPlayerMessage(){santaLater=true;closeModals();}
-async function playFromPlayerMessage(){
-  closeModals();
-  await enterBonus(false);
-}
-
 // ---------- init ----------
 applySettings();restore();renderUser();sizeBoard();showTourneyTabs();
 (function bindBonus(){const play=$('#bonus-play'),later=$('#bonus-later'),endBtn=$('#end-bonus-play');
@@ -937,14 +912,8 @@ applySettings();restore();renderUser();sizeBoard();showTourneyTabs();
   if(tp)tp.onclick=()=>enterBonus(false);
   if(tl)tl.onclick=laterTourneyAnnounce;
   if(mt)mt.addEventListener('click',e=>{if(e.target===mt||e.target.closest('.close'))laterTourneyAnnounce();});
-  const sp=$('#santa-play'),sl=$('#santa-later'),ms=$('#modal-santa');
-  if(sp)sp.onclick=()=>playFromPlayerMessage();
-  if(sl)sl.onclick=laterPlayerMessage;
-  if(ms)ms.addEventListener('click',e=>{if(e.target===ms||e.target.closest('.close'))laterPlayerMessage();});})();
-resumeBonusIfNeeded().then(()=>maybeShowPlayerMessage());
-
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)maybeShowPlayerMessage();});
-window.addEventListener('focus',()=>maybeShowPlayerMessage());
+})();
+resumeBonusIfNeeded();
 // ---------- welcome + calendar ----------
 (function(){const words=['WORDLE','MASTERS'],cols=[['g','a','y','g','a','g'],['y','g','a','g','y','a','g']];let k=0;
   words.forEach((w,ri)=>{const row=document.createElement('div');row.className='wl-row';

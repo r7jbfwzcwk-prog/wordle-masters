@@ -448,7 +448,7 @@ body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
 #tab-tourney[hidden],#end-tab-tourney[hidden]{display:none}
 
 /* ---- Christmas Tournament launch announcement ---- */
-#modal-tourney .modal, #modal-santa .modal{
+#modal-tourney .modal{
   position:relative;overflow:hidden;text-align:center;padding-top:16px;
   border:6px solid transparent;
   background:
@@ -458,16 +458,16 @@ body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
 }
 #modal-tourney .tourney-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 #modal-tourney .tourney-snow i{position:absolute;top:-12px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.85;animation:tourney-fall linear infinite}
-#modal-tourney .tourney-crown, #modal-santa .tourney-crown{position:relative;z-index:2;font-size:52px;line-height:1;margin:4px 0 2px;filter:drop-shadow(0 3px 0 #7a1218)}
-#modal-tourney h2, #modal-santa h2{
+#modal-tourney .tourney-crown{position:relative;z-index:2;font-size:52px;line-height:1;margin:4px 0 2px;filter:drop-shadow(0 3px 0 #7a1218)}
+#modal-tourney h2{
   position:relative;z-index:2;font-family:'Karnak',Georgia,serif;color:#f5d76e;text-align:center;
   font-size:26px;line-height:1.2;margin:6px 12px 12px;text-shadow:0 2px 0 #7a1218;text-transform:none;
 }
-#modal-tourney .tourney-copy, #modal-santa .tourney-copy{position:relative;z-index:2;text-align:center;font-size:15px;line-height:1.45;margin:0 10px 8px;color:#f4f4f4}
-#modal-tourney .tourney-copy + .tourney-copy, #modal-santa .tourney-copy + .tourney-copy{margin-bottom:18px}
-#modal-tourney .tourney-actions, #modal-santa .tourney-actions{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px}
-#modal-tourney #tourney-play, #modal-santa #santa-play{height:56px;font-size:17px;width:100%;font-weight:800}
-#modal-tourney .btn-ghost, #modal-santa .btn-ghost{
+#modal-tourney .tourney-copy{position:relative;z-index:2;text-align:center;font-size:15px;line-height:1.45;margin:0 10px 8px;color:#f4f4f4}
+#modal-tourney .tourney-copy + .tourney-copy{margin-bottom:18px}
+#modal-tourney .tourney-actions{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px}
+#modal-tourney #tourney-play{height:56px;font-size:17px;width:100%;font-weight:800}
+#modal-tourney .btn-ghost{
   background:transparent;border:2px solid #c9a227;color:#f4f4f4;height:48px;border-radius:24px;font:inherit;font-weight:700;cursor:pointer;
 }
 @keyframes tourney-fall{to{transform:translateY(520px);}}
@@ -475,6 +475,3 @@ body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
   #modal-tourney .tourney-snow{display:none}
 }
 
-#modal-santa .modal{position:relative;overflow:hidden;text-align:center;padding-top:16px}
-#modal-santa h2{text-transform:none}
-#modal-santa #santa-play{height:56px;font-size:17px;width:100%;font-weight:800}
