@@ -226,7 +226,7 @@ function leaveBonusToRegular(){
 function clearStaleBonusLocal(st){
   if(!st||st.status!=='ok'||st.played||st.in_progress)return;
   const local=load(bonusKey(),null);
-  if(local&&local.status&&local.status!=='playing'){
+  if(local){
     try{localStorage.removeItem(LS+bonusKey());}catch(e){}
   }
 }
