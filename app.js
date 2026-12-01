@@ -223,15 +223,22 @@ function leaveBonusToRegular(){
   setBonusUI(false);
 }
 
+function clearStaleBonusLocal(st){
+  if(!st||st.status!=='ok'||st.played||st.in_progress)return;
+  const local=load(bonusKey(),null);
+  if(local&&local.status&&local.status!=='playing'){
+    try{localStorage.removeItem(LS+bonusKey());}catch(e){}
+  }
+}
 async function maybeOfferBonus(){
   if(!bonusSeason())return false;
   const st=await fetchBonusStatus();
   if(!st||st.status!=='ok')return false;
   bonusMeta={year:st.year,day:st.day};
+  clearStaleBonusLocal(st);
   if(st.played){renderBonusEnd();return false;}
   if(st.in_progress){await enterBonus(true);return true;}
   const local=load(bonusKey(),null);
-  if(local&&local.status&&local.status!=='playing'){renderBonusEnd();return false;}
   if(local&&local.status==='playing'){await enterBonus(true);return true;}
   openModal('bonus');return true;
 }
@@ -272,6 +279,7 @@ async function resumeBonusIfNeeded(){
   const st=await fetchBonusStatus();
   if(!st||st.status!=='ok')return;
   bonusMeta={year:st.year,day:st.day};
+  clearStaleBonusLocal(st);
   if(st.in_progress){await enterBonus(true);return;}
   const local=load(bonusKey(),null);
   if(local&&local.status==='playing')await enterBonus(true);
