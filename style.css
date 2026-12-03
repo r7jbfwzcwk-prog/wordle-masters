@@ -381,7 +381,10 @@ body.xmas .start-label{background:rgba(201,162,39,.15);border:1px solid #c9a227;
   text-shadow:0 2px 0 #5c1014;
   position:relative;z-index:2;
 }
-body.xmas-bonus .bonus-banner{display:block}
+body.xmas-bonus .bonus-banner, .bonus-banner.bonus-entry{display:block}
+.bonus-banner.bonus-entry{cursor:pointer}
+.day-bonus{margin:12px 0 8px}
+.day-bonus .btn-primary{width:100%;height:52px;font-size:16px}
 
 .bonus-banner-title{position:relative;z-index:2}
 .bonus-banner-sub{display:block;position:relative;z-index:2;margin-top:6px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:13px;font-weight:700;letter-spacing:.02em;line-height:1.3;text-shadow:0 1px 0 #5c1014}

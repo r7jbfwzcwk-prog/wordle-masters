@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="dark">
 <div class="xmas-snow xmas-snow-global" aria-hidden="true"></div>
@@ -42,7 +42,7 @@
 
   <main>
     <div id="toaster" aria-live="polite"></div>
-    <div id="bonus-banner" class="bonus-banner" hidden>
+    <div id="bonus-banner" class="bonus-banner" hidden role="button" tabindex="0" aria-label="Play the Christmas Bonus Round">
       <div class="bonus-banner-title">Christmas Bonus Round !!</div>
       <div class="bonus-banner-sub">🎄 Every answer is a Christmas word 🎄</div>
     </div>
@@ -152,6 +152,10 @@
     <div class="day-label">The answer was</div>
     <div class="day-ans" id="day-ans"></div>
     <div class="day-start" id="day-start"></div>
+    <div id="day-bonus" class="day-bonus" hidden>
+      <button type="button" class="btn-primary" id="day-bonus-play">Christmas Bonus Round !!</button>
+      <div class="end-bonus-hint">🎄 Every answer is a Christmas word 🎄</div>
+    </div>
     <div id="day-list" class="board-list"></div>
   </div>
 </div>
@@ -359,6 +363,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
