@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body class="dark">
 <div class="xmas-snow xmas-snow-global" aria-hidden="true"></div>
@@ -139,6 +139,12 @@
       <button class="tab" data-tab="tourney" role="tab" id="tab-tourney" hidden>Tournament</button>
     </div>
     <div id="board-sub" class="board-sub"></div>
+    <div id="board-lock" class="results-lock" hidden>
+      <div class="results-lock-card">
+        <div class="results-lock-copy" data-lock-copy>Finish the Christmas Bonus Round to unlock today's results 🎄</div>
+        <button type="button" class="btn-primary results-lock-play">Play the Bonus Round</button>
+      </div>
+    </div>
     <div class="board-box"><div id="board-list" class="board-list"></div><div class="dot-legend" aria-hidden="true"><span class="on-dot"></span>Live now<span class="on-dot idle"></span>Started, not finished</div></div>
   </div>
 </div>
@@ -152,6 +158,12 @@
     <div class="day-label">The answer was</div>
     <div class="day-ans" id="day-ans"></div>
     <div class="day-start" id="day-start"></div>
+    <div id="day-lock" class="results-lock" hidden>
+      <div class="results-lock-card">
+        <div class="results-lock-copy" data-lock-copy>Finish the Christmas Bonus Round to unlock today's results 🎄</div>
+        <button type="button" class="btn-primary results-lock-play">Play the Bonus Round</button>
+      </div>
+    </div>
     <div id="day-bonus" class="day-bonus" hidden>
       <button type="button" class="btn-primary" id="day-bonus-play">Christmas Bonus Round !!</button>
       <div class="end-bonus-hint">🎄 Every answer is a Christmas word 🎄</div>
@@ -278,6 +290,12 @@
         <div class="end-pick-h">🎉 It’s your turn to pick tomorrow’s word</div>
         <button type="button" class="btn-primary end-pick-btn" id="end-pick-btn">Pick tomorrow’s word</button>
       </div>
+      <div id="end-lock" class="results-lock" hidden>
+        <div class="results-lock-card">
+          <div class="results-lock-copy" data-lock-copy>Finish the Christmas Bonus Round to unlock today's results 🎄</div>
+          <button type="button" class="btn-primary results-lock-play">Play the Bonus Round</button>
+        </div>
+      </div>
       <div id="end-board" class="end-board"><div id="end-board-list" class="board-list"></div><div class="dot-legend" aria-hidden="true"><span class="on-dot"></span>Live now<span class="on-dot idle"></span>Started, not finished</div></div>
     </div>
       <div id="end-bonus" class="end-bonus" hidden>
@@ -363,6 +381,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
