@@ -580,7 +580,30 @@ function renderUser(){const u=username?'@'+username:'';
   $('#set-av').innerHTML=username?avatarHTML(username,myAvatar,44):'';
   const me=$('#wl-me');if(username){me.innerHTML=avatarHTML(username,myAvatar,30)+'<span>@'+username.replace(/[<>&"]/g,'')+'</span>';me.hidden=false;}else me.hidden=true;
   $('#ph-add').textContent=myAvatar?'Change photo':'Add photo';$('#ph-remove').hidden=!myAvatar;}
-function openUser(changing){closeModals();const m=$('#modal-user');m.hidden=false;$('#si-form').hidden=true;$('#user-form').hidden=false;$('#si-err').textContent='';
+let signupsOpen=false,knownPlayer=!!(username&&load('userSynced',false));
+async function refreshSignupStatus(){
+  try{
+    const r=await rpc('get_signup_status',{p_device:deviceId});
+    signupsOpen=!!(r&&r.signups_open);
+    knownPlayer=!!(r&&r.known_player);
+    if(r&&r.known_player&&r.username){
+      if(username!==r.username){username=r.username;save('username',username);renderUser();}
+      save('userSynced',true);save('nameTaken',false);
+    }else if(!(username&&load('userSynced',false))){
+      knownPlayer=false;
+    }
+    return r;
+  }catch(e){
+    if(username&&load('userSynced',false)){knownPlayer=true;return null;}
+    signupsOpen=false;knownPlayer=false;return null;
+  }
+}
+function signupsBlocked(){return !knownPlayer&&!signupsOpen;}
+function paintClosedScreen(){const el=$('#screen-closed');if(el)el.hidden=!signupsBlocked();}
+paintClosedScreen();
+function openSignInOnly(){closeModals();const m=$('#modal-user');m.hidden=false;$('#user-form').hidden=true;$('#si-form').hidden=false;$('#user-close').hidden=false;m.dataset.required='';$('#si-err').textContent='';setTimeout(()=>$('#si-user').focus(),50);}
+function openUser(changing){if(!changing&&signupsBlocked()){paintClosedScreen();return;}
+  closeModals();const m=$('#modal-user');m.hidden=false;$('#si-form').hidden=true;$('#user-form').hidden=false;$('#si-err').textContent='';
   $('#user-close').hidden=!changing;m.dataset.required=changing?'':'1';
   const i=$('#user-input');i.value=username||'';i.classList.remove('bad');$('#user-err').textContent='';
   $('#user-save').textContent=changing?'Save':'Play';setTimeout(()=>i.focus(),50);}
@@ -627,6 +650,7 @@ $('#user-form').addEventListener('submit',async e=>{e.preventDefault();
   const btn=$('#user-save'),label=btn.textContent;btn.disabled=true;btn.textContent='Checking…';
   let synced=false;
   try{const r=await rpc('claim_username',{p_device:deviceId,p_name:v});
+    if(r==='closed'){btn.disabled=false;btn.textContent=label;signupsOpen=false;knownPlayer=false;paintClosedScreen();closeModals();return;}
     if(r==='taken'){btn.disabled=false;btn.textContent=label;return bad('That username is taken');}
     if(r==='invalid'){btn.disabled=false;btn.textContent=label;return bad('Use only letters, numbers or _');}
     if(r==='locked'){btn.disabled=false;btn.textContent=label;return bad('Usernames can’t be changed once set');}
@@ -783,8 +807,9 @@ async function submitResult(){
 async function syncUser(){
   if(!username||load('userSynced',false))return submitResult();
   try{const r=await rpc('claim_username',{p_device:deviceId,p_name:username});
-    if(r==='ok'){save('userSynced',true);save('nameTaken',false);submitResult();syncPush();}
+    if(r==='ok'){save('userSynced',true);save('nameTaken',false);knownPlayer=true;submitResult();syncPush();}
     else if(r==='taken')save('nameTaken',true);
+    else if(r==='closed'){signupsOpen=false;knownPlayer=false;clearLocalIdentity();paintClosedScreen();}
   }catch(e){}
 }
 
@@ -1022,7 +1047,8 @@ function openGame(){showScreen(null);
   else if(state.status!=='playing')setTimeout(()=>afterFinish(),500);}
 afterUserSaved=first=>{if(pokeFromLink()&&maybeShowPoke())return;if(first)goCalendar();};
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.poke){pokeFromMsg=true;maybeShowPoke();}});
-$('#btn-start').onclick=()=>{if(!username)openUser(false);
+$('#btn-closed-signin').onclick=()=>openSignInOnly();
+$('#btn-start').onclick=()=>{if(signupsBlocked()){paintClosedScreen();return;}if(!username)openUser(false);
   else if(load('nameTaken',false)){openUser(true);$('#user-err').textContent='That username is taken – please choose another';$('#user-input').classList.add('bad');afterUserSaved=()=>openCalendar();}
   else goCalendar();};
 function clearLocalIdentity(){username=null;save('username',null);save('userSynced',false);save('nameTaken',false);myAvatar=null;save('avatar',null);myCode=null;renderUser();}
@@ -1033,7 +1059,7 @@ async function refreshProfile(){
     if(r&&r.status==='ok'&&r.username){if(username!==r.username){username=r.username;save('username',username);renderUser();}save('userSynced',true);save('nameTaken',false);}
   }catch(e){/* keep cached name on network/RPC errors */}
 }
-refreshProfile().then(async()=>{if(username){syncUser();await syncAvatar();}maybePhotoPrompt();});
+refreshSignupStatus().then(async()=>{paintClosedScreen();if(signupsBlocked())return;await refreshProfile();if(username){syncUser();await syncAvatar();}maybePhotoPrompt();});
 renderStartLabel();loadRot();
 // ---------- sign-in code on the welcome page: off in Wordle Masters (code is in Settings) ----------
 const WL_CODE_UNTIL=0;

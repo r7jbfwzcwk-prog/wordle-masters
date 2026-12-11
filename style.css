@@ -134,7 +134,7 @@ body.dark .drow .bar{background:#3a3a3c}
 @media (max-width:420px){.hdr-left,.hdr-right{min-width:0}.hdr-right{gap:0}}
 .screen{position:fixed;inset:0;z-index:1500;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;padding-bottom:max(24px,env(safe-area-inset-bottom));transition:opacity .35s}
 #screen-cal{top:var(--hdr-h)}
-#screen-welcome,#screen-win{inset:0;z-index:1700}
+#screen-welcome,#screen-win,#screen-closed{inset:0;z-index:1700}
 .screen[hidden]{display:none}
 .screen.leaving{opacity:0;pointer-events:none}
 .welcome-inner{width:100%;max-width:420px;text-align:center}
@@ -494,3 +494,9 @@ body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
   #modal-tourney .tourney-snow{display:none}
 }
 
+
+#screen-closed{z-index:1710}
+.closed-inner{padding:0 24px}
+.closed-lock{font-size:48px;margin:0 0 16px;line-height:1}
+#screen-closed .wl-tag{max-width:340px;margin-bottom:28px}
+#btn-closed-signin{font-size:16px;height:auto;min-height:56px;padding:12px 18px;line-height:1.25;white-space:normal}

@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wordle Masters">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body class="dark">
 <div class="xmas-snow xmas-snow-global" aria-hidden="true"></div>
@@ -62,6 +62,18 @@
     <button class="btn-primary wl-btn fade-up" style="--d:2.5s" id="btn-start">Play Wordle Masters Daily Challenge</button>
     <div class="wl-me fade-up" style="--d:2.7s" id="wl-me" hidden></div>
     <button class="wl-code fade-up" style="--d:2.8s" id="wl-code" type="button" hidden></button>
+  </div>
+</section>
+
+
+<!-- Invite-only / sign-ups closed (new devices only) -->
+<section class="screen" id="screen-closed" aria-label="Wordle Masters is invite-only" hidden>
+  <div class="xmas-bar xmas-bar-welcome" aria-hidden="true"></div>
+  <div class="welcome-inner closed-inner">
+    <div class="closed-lock" aria-hidden="true">🔒</div>
+    <h2 class="wl-title">Wordle Masters is invite-only right now 🔒</h2>
+    <p class="wl-tag">New players can’t join at the moment. If you already play, sign in with your username and code to keep going.</p>
+    <button type="button" class="btn-primary wl-btn" id="btn-closed-signin">Already playing? Sign in with your code</button>
   </div>
 </section>
 
@@ -381,6 +393,6 @@
 </div>
 
 <script src="words.js?v=1"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
