@@ -501,10 +501,8 @@ body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
 #screen-closed .wl-tag{max-width:340px;margin-bottom:28px}
 #btn-closed-signin{font-size:16px;height:auto;min-height:56px;padding:12px 18px;line-height:1.25;white-space:normal}
 
-/* ---- mid-game leave warning badge ---- */
-.leave-badge{display:inline-block;margin:2px 0 0 5px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:800;line-height:1.45;letter-spacing:.01em;white-space:nowrap;vertical-align:middle;color:#4a2600;background:#ffc043;border:1px solid #d98a00;box-shadow:0 1px 0 rgba(0,0,0,.18)}
-.leave-badge.bonus-leave{color:#fff;background:#c4232c;border-color:#8e141c}
-.brow.me .leave-badge{box-shadow:0 0 0 1px rgba(255,255,255,.6)}
-.end-board .brow .leave-badge{font-size:9.5px;padding:0 5px;margin-left:4px}
-.end-board .brow:has(.leave-badge){height:auto;min-height:var(--end-row-h);padding-top:3px;padding-bottom:3px}
+/* ---- mid-game leave: red ring around the player's avatar ---- */
+.brow .nm{overflow:visible}
+.av.left-ring{outline:3px solid #ff2a2a;outline-offset:2px;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 7px rgba(255,42,42,.85)}
+.brow.me .av.left-ring{outline-color:#ff1f1f;box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 8px rgba(180,0,0,.7)}
 .toast.leave-toast{white-space:normal;max-width:min(92vw,360px);text-align:center;background:#b45309;color:#fff}
