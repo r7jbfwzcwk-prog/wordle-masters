@@ -192,6 +192,7 @@ async function applyBonusGuess(guess,silent){
   state.scores=(state.scores||[]).concat([scores]);
   if(res.won){state.status='won';bonusAnswer=res.answer||guess;}
   else if(res.lost){state.status='lost';bonusAnswer=res.answer||null;}
+  if(state.status!=='playing')leaveRoundFinished(leaveRound());
   save(bonusKey(),{status:state.status,guesses:state.guesses,scores:state.scores,startWord:state.startWord,year:bonusMeta&&bonusMeta.year,day:bonusMeta&&bonusMeta.day,won:res.won,answer:bonusAnswer});
   paintGuess(ri,guess,scores,!silent);
   return res;
@@ -433,6 +434,7 @@ function submit(){
   if(state.guesses.length<6&&guess!==answer)pushLive();
   const won=guess===answer,lost=!won&&state.guesses.length===6;
   if(won||lost){state.status=won?'won':'lost';updateStats(won);state.pendingSubmit=true;}
+  if(won||lost)leaveRoundFinished(leaveRound());
   save('state',state);if(state.pendingSubmit)submitResult();
   r.tiles.forEach((t,i)=>{setTimeout(()=>{t.classList.add('flip-in');
     setTimeout(()=>{t.classList.remove('flip-in');t.dataset.state=res[i];t.classList.add('flip-out');
@@ -806,8 +808,11 @@ $('#modal-poke').addEventListener('click',e=>{if(e.target===$('#modal-poke')||e.
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{swReg=r;syncPush();}).catch(()=>{});
 if(isStandalone&&pushSupported&&Notification.permission==='default'&&load('remDismissed',null)!==dayKey())$('#modal-rem').hidden=false;
 
-// ---------- mid-game leave penalty (public warning badge) ----------
-let leaveEntered=false,leaveLastAt=0,leaveAway=false,leaveNoticePending=false;
+// ---------- mid-game leave penalty (red ring around the avatar) ----------
+// 10-second grace period, decided by timestamps (not timers): iOS can freeze background timers,
+// and a brief auto-lock or Notification/Control Center swipe should not count as leaving.
+const LEAVE_GRACE_MS=10000;
+let leaveEntered=false,leaveGraceTimer=null;
 const leaveId=()=>((crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2))).replace(/-/g,'').slice(0,32);
 function leavePlayerGuesses(){const g=state.guesses||[];return (state.startWord&&g[0]===state.startWord)?Math.max(0,g.length-1):g.length;}
 function leaveRound(){
@@ -830,7 +835,10 @@ function leaveArmed(){
 function leaveLog(){const v=load('leaveLog',{});return v&&typeof v==='object'?v:{};}
 function leaveKey(r){return r.mode+':'+r.round;}
 function leaveCountLocal(r){const e=leaveLog()[leaveKey(r)];return e&&Array.isArray(e.events)?e.events.length:0;}
+const leaveInFlight=new Set();
 function leaveSend(r,id){
+  if(leaveInFlight.has(id))return;
+  leaveInFlight.add(id);
   try{
     fetch(SB_URL+'/rest/v1/rpc/'+(LS==='wordlemasters:'?'wm_':'')+'record_mid_game_leave',{method:'POST',keepalive:true,
       headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
@@ -841,8 +849,8 @@ function leaveSend(r,id){
       (log[k].events||[]).forEach(ev=>{if(ev.id===id)ev.synced=true;});
       log[k].server=Math.max(log[k].server||0,+j.leave_count||0);
       save('leaveLog',log);
-    }).catch(()=>{});
-  }catch(e){}
+    }).catch(()=>{}).finally(()=>leaveInFlight.delete(id));
+  }catch(e){leaveInFlight.delete(id);}
 }
 function leaveSyncPending(){
   const log=leaveLog();
@@ -851,39 +859,77 @@ function leaveSyncPending(){
     (log[k].events||[]).forEach(ev=>{if(!ev.synced)leaveSend({mode,round:+round},ev.id);});
   });
 }
-function leaveRecord(){
+// pending hidden period: {mode, round, hiddenAt, id, recorded}
+function leavePendingGet(){const p=load('leavePending',null);return p&&typeof p==='object'&&p.mode&&p.round&&p.hiddenAt&&p.id?p:null;}
+function leavePendingClear(){if(leaveGraceTimer){clearTimeout(leaveGraceTimer);leaveGraceTimer=null;}try{localStorage.removeItem(LS+'leavePending');}catch(e){}}
+function leavePendingMatches(p,r){return !!(p&&r&&p.mode===r.mode&&+p.round===+r.round);}
+function leaveToast(){
+  const t=document.createElement('div');t.className='toast leave-toast';
+  t.textContent='⚠️ You left mid-game — your photo will show a red ring today';
+  $('#toaster').prepend(t);setTimeout(()=>{t.classList.add('fade');setTimeout(()=>t.remove(),300);},4200);
+}
+// Record the pending leave once, keyed by its id (local log + server are both idempotent on the id).
+function leaveFinalize(p){
+  const r={mode:p.mode,round:+p.round},log=leaveLog(),k=leaveKey(r);
+  if(!log[k]||!Array.isArray(log[k].events))log[k]={events:[]};
+  if(!log[k].events.some(ev=>ev.id===p.id)){log[k].events.push({id:p.id,synced:false});save('leaveLog',log);}
+  leaveSend(r,p.id);
+}
+function leaveCancelGraceTimer(){if(leaveGraceTimer){clearTimeout(leaveGraceTimer);leaveGraceTimer=null;}}
+// Round finished (win or loss): drop any pending hidden period for it so no late leave can be recorded.
+function leaveRoundFinished(r){
+  const p=leavePendingGet();
+  if(p&&(!r||leavePendingMatches(p,r)))leavePendingClear();
+}
+function leaveHidden(){
   if(!leaveArmed())return;
-  const now=Date.now();if(now-leaveLastAt<2000)return;leaveLastAt=now;
   const r=leaveRound();if(!r)return;
-  const id=leaveId();
-  const log=leaveLog(),k=leaveKey(r);if(!log[k])log[k]={events:[]};
-  log[k].events.push({id,synced:false});save('leaveLog',log);
-  leaveAway=true;
-  leaveSend(r,id);
+  let p=leavePendingGet();
+  if(p&&!leavePendingMatches(p,r)){leavePendingClear();p=null;}
+  if(!p){p={mode:r.mode,round:r.round,hiddenAt:Date.now(),id:leaveId(),recorded:false};save('leavePending',p);}
+  // best-effort background trigger (desktop timers keep running); the timestamp decides on return either way
+  leaveCancelGraceTimer();
+  if(p.recorded)return;
+  const wait=Math.max(0,LEAVE_GRACE_MS-(Date.now()-p.hiddenAt));
+  leaveGraceTimer=setTimeout(()=>{
+    leaveGraceTimer=null;
+    if(document.visibilityState!=='hidden')return;
+    const cur=leavePendingGet();
+    if(!cur||cur.id!==p.id||cur.recorded)return;
+    if(Date.now()-cur.hiddenAt<LEAVE_GRACE_MS)return;
+    if(!leaveArmed()||!leavePendingMatches(cur,leaveRound())){leavePendingClear();return;}
+    leaveFinalize(cur);cur.recorded=true;save('leavePending',cur);
+  },wait+50);
 }
-function leaveReturned(){
-  leaveSyncPending();
-  if(!leaveAway)return;leaveAway=false;
-  const r=leaveRound();if(!r||state.status!=='playing')return;
-  if(leaveCountLocal(r)>0||leaveNoticePending){
-    leaveNoticePending=false;
-    const t=document.createElement('div');t.className='toast leave-toast';
-    t.textContent='⚠️ You left mid-game — your score will show a warning badge today';
-    $('#toaster').prepend(t);setTimeout(()=>{t.classList.add('fade');setTimeout(()=>t.remove(),300);},4200);
-  }
+// Player is back (visible / pageshow / fresh load). Returns true if a leave was confirmed now.
+function leaveCheckReturn(){
+  if(document.visibilityState==='hidden')return false;
+  leaveCancelGraceTimer();
+  const p=leavePendingGet();
+  if(!p)return false;
+  const r=leaveRound();
+  if(!r||!leavePendingMatches(p,r))return false;          // other round (e.g. bonus not opened yet): decide later
+  if(state.status!=='playing'){leavePendingClear();return false;}   // round finished: never a late leave
+  const long=Date.now()-(+p.hiddenAt)>=LEAVE_GRACE_MS;
+  leavePendingClear();
+  if(!long&&!p.recorded)return false;                     // forgiven: under 10 seconds
+  if(!p.recorded)leaveFinalize(p);
+  leaveToast();
+  return true;
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')leaveRecord();else leaveReturned();});
-window.addEventListener('pagehide',()=>leaveRecord());
-window.addEventListener('pageshow',()=>{leaveSyncPending();});
+function leaveReturned(){leaveCheckReturn();leaveSyncPending();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')leaveHidden();else leaveReturned();});
+window.addEventListener('pagehide',()=>leaveHidden());
+window.addEventListener('pageshow',()=>{leaveReturned();});
 document.addEventListener('pointerdown',()=>{if(leaveBoardVisible()&&state.status==='playing')leaveEntered=true;},true);
 document.addEventListener('keydown',()=>{if(leaveBoardVisible()&&state.status==='playing')leaveEntered=true;},true);
-setTimeout(()=>{leaveSyncPending();
+setTimeout(()=>{
+  const shown=leaveCheckReturn();
+  leaveSyncPending();
   const r=leaveRound();
-  if(r&&state.status==='playing'&&leavePlayerGuesses()>=1&&leaveCountLocal(r)>0&&!sessionStorage.getItem(LS+'leaveNotice:'+leaveKey(r))){
+  if(!shown&&r&&state.status==='playing'&&leavePlayerGuesses()>=1&&leaveCountLocal(r)>0&&!sessionStorage.getItem(LS+'leaveNotice:'+leaveKey(r))){
     try{sessionStorage.setItem(LS+'leaveNotice:'+leaveKey(r),'1');}catch(e){}
-    const t=document.createElement('div');t.className='toast leave-toast';
-    t.textContent='⚠️ You left mid-game — your score will show a warning badge today';
-    $('#toaster').prepend(t);setTimeout(()=>{t.classList.add('fade');setTimeout(()=>t.remove(),300);},4200);
+    leaveToast();
   }
 },1500);
 
