@@ -161,7 +161,7 @@ async function enterBonus(resume){
   // Keep the regular result on disk; switch in-memory state to a fresh bonus board.
   save('state',state);
   save('regularHold',regularSnapshot());
-  bonusPlay=true;bonusAnswer=null;
+  bonusPlay=true;bonusAnswer=null;leaveEntered=true;
   state={puzzle:state.puzzle,guesses:[],status:'playing',hard:!!settings.hard,startWord:state.startWord,startBy:state.startBy,startSkipped:state.startSkipped,pendingSubmit:false};
   setBonusUI(true);clearBoardUI();
   if(guesses.length){
@@ -283,7 +283,7 @@ async function loadBonusBoard(){
     const me=(username||'').toLowerCase();
     list.innerHTML=rows.length?rows.map(r=>{
       const mine=r.username&&r.username.toLowerCase()===me;
-      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6</div></div>`;
+      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6${leaveBadge(r.leave_count,true)}</div></div>`;
     }).join(''):'<div class="rot-s" style="text-align:center">Be the first on today’s bonus board</div>';
   }catch(e){list.innerHTML='';}
 }
@@ -489,7 +489,7 @@ function dailyEndHTML(rows,live){const me=(username||'').toLowerCase();
   const av=20;
   const liveH=(live||[]).map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">…</div></div>`).join('');
   const fin=rows.map(r=>{const mine=r.username.toLowerCase()===me;
-    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join('');
+    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6${leaveMarks(r)}${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join('');
   return liveH+fin||'<div class="board-empty">No results yet.</div>';}
 let endTab='all';
 async function loadEndBoard(){const list=$('#end-board-list');if(!list)return;
@@ -796,8 +796,94 @@ $('#modal-poke').addEventListener('click',e=>{if(e.target===$('#modal-poke')||e.
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{swReg=r;syncPush();}).catch(()=>{});
 if(isStandalone&&pushSupported&&Notification.permission==='default'&&load('remDismissed',null)!==dayKey())$('#modal-rem').hidden=false;
 
+// ---------- mid-game leave penalty (public warning badge) ----------
+let leaveEntered=false,leaveLastAt=0,leaveAway=false,leaveNoticePending=false;
+const leaveId=()=>((crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2))).replace(/-/g,'').slice(0,32);
+function leavePlayerGuesses(){const g=state.guesses||[];return (state.startWord&&g[0]===state.startWord)?Math.max(0,g.length-1):g.length;}
+function leaveRound(){
+  if(bonusPlay){const y=bonusMeta&&bonusMeta.year,d=bonusMeta&&bonusMeta.day;return y&&d?{mode:'bonus',round:y*100+d}:null;}
+  return {mode:'daily',round:puzzleNo};
+}
+function leaveBoardVisible(){
+  if(document.querySelector('.screen:not([hidden])'))return false;
+  const um=$('#modal-user');if(um&&!um.hidden&&um.dataset.required)return false;
+  return true;
+}
+function leaveArmed(){
+  if(!username||!load('userSynced',false))return false;
+  if(typeof signupsBlocked==='function'&&signupsBlocked())return false;
+  if(state.status!=='playing')return false;
+  if(!leaveRound())return false;
+  if(leavePlayerGuesses()>=1)return true;      // resumed unfinished round with a guess: armed on load
+  return leaveEntered&&leaveBoardVisible();    // otherwise only once they've clicked into the live board
+}
+function leaveLog(){const v=load('leaveLog',{});return v&&typeof v==='object'?v:{};}
+function leaveKey(r){return r.mode+':'+r.round;}
+function leaveCountLocal(r){const e=leaveLog()[leaveKey(r)];return e&&Array.isArray(e.events)?e.events.length:0;}
+function leaveSend(r,id){
+  try{
+    fetch(SB_URL+'/rest/v1/rpc/'+(LS==='wordlemasters:'?'wm_':'')+'record_mid_game_leave',{method:'POST',keepalive:true,
+      headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_device:deviceId,p_mode:r.mode,p_round:r.round,p_event:id})})
+    .then(res=>res.ok?res.json():null).then(j=>{
+      if(!j||(j.status!=='ok'&&j.status!=='finished'))return;
+      const log=leaveLog(),k=leaveKey(r);if(!log[k])return;
+      (log[k].events||[]).forEach(ev=>{if(ev.id===id)ev.synced=true;});
+      log[k].server=Math.max(log[k].server||0,+j.leave_count||0);
+      save('leaveLog',log);
+    }).catch(()=>{});
+  }catch(e){}
+}
+function leaveSyncPending(){
+  const log=leaveLog();
+  Object.keys(log).forEach(k=>{
+    const [mode,round]=k.split(':');
+    (log[k].events||[]).forEach(ev=>{if(!ev.synced)leaveSend({mode,round:+round},ev.id);});
+  });
+}
+function leaveRecord(){
+  if(!leaveArmed())return;
+  const now=Date.now();if(now-leaveLastAt<2000)return;leaveLastAt=now;
+  const r=leaveRound();if(!r)return;
+  const id=leaveId();
+  const log=leaveLog(),k=leaveKey(r);if(!log[k])log[k]={events:[]};
+  log[k].events.push({id,synced:false});save('leaveLog',log);
+  leaveAway=true;
+  leaveSend(r,id);
+}
+function leaveReturned(){
+  leaveSyncPending();
+  if(!leaveAway)return;leaveAway=false;
+  const r=leaveRound();if(!r||state.status!=='playing')return;
+  if(leaveCountLocal(r)>0||leaveNoticePending){
+    leaveNoticePending=false;
+    const t=document.createElement('div');t.className='toast leave-toast';
+    t.textContent='⚠️ You left mid-game — your score will show a warning badge today';
+    $('#toaster').prepend(t);setTimeout(()=>{t.classList.add('fade');setTimeout(()=>t.remove(),300);},4200);
+  }
+}
+function leaveBadge(n,bonus){n=+n||0;if(n<=0)return '';
+  const label=bonus?(n>1?'⚠️ Bonus left ×'+n:'⚠️ Bonus left'):(n>1?'⚠️ Left ×'+n:'⚠️ Left game');
+  return `<span class="leave-badge${bonus?' bonus-leave':''}" title="${bonus?'Left the Christmas Bonus Round mid-game':'Left mid-game'}">${label}</span>`;}
+function leaveMarks(r){return leaveBadge(r&&r.leave_count,false)+leaveBadge(r&&r.bonus_leave_count,true);}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')leaveRecord();else leaveReturned();});
+window.addEventListener('pagehide',()=>leaveRecord());
+window.addEventListener('pageshow',()=>{leaveSyncPending();});
+document.addEventListener('pointerdown',()=>{if(leaveBoardVisible()&&state.status==='playing')leaveEntered=true;},true);
+document.addEventListener('keydown',()=>{if(leaveBoardVisible()&&state.status==='playing')leaveEntered=true;},true);
+setTimeout(()=>{leaveSyncPending();
+  const r=leaveRound();
+  if(r&&state.status==='playing'&&leavePlayerGuesses()>=1&&leaveCountLocal(r)>0&&!sessionStorage.getItem(LS+'leaveNotice:'+leaveKey(r))){
+    try{sessionStorage.setItem(LS+'leaveNotice:'+leaveKey(r),'1');}catch(e){}
+    const t=document.createElement('div');t.className='toast leave-toast';
+    t.textContent='⚠️ You left mid-game — your score will show a warning badge today';
+    $('#toaster').prepend(t);setTimeout(()=>{t.classList.add('fade');setTimeout(()=>t.remove(),300);},4200);
+  }
+},1500);
+
 // ---------- result submission ----------
 async function submitResult(){
+  leaveSyncPending();
   if(!state.pendingSubmit||!username||!load('userSynced',false))return;
   try{const res=await rpc('submit_result',{p_device:deviceId,p_puzzle:state.puzzle,p_won:state.status==='won',p_guesses:state.status==='won'?state.guesses.length:6,p_hard:!!state.hard,p_words:state.guesses.slice(0,6)});
     if(res==='ok'||res==='duplicate'||res==='invalid'){state.pendingSubmit=false;save('state',state);loadRot();}
@@ -864,7 +950,7 @@ async function loadBoard(){
     const pendRow=r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">…</div></div>`;
     const liveHtml=(liveNow.length?'<div class="live-h"><span class="on-dot"></span>Playing now</div>'+liveNow.map(pendRow).join(''):'')+(idle.length?'<div class="live-h"><span class="on-dot idle"></span>Started, not finished</div>'+idle.map(pendRow).join(''):'')+((liveNow.length||idle.length)&&rows.length?'<div class="live-h">Finished</div>':'');
     list.innerHTML=liveHtml+(tab==='today'?rows.map(r=>{const mine=r.username.toLowerCase()===me;
-      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★ hard</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join(''):tab==='tourney'?tournamentHTML(rows):alltimeHTML(rows));
+      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★ hard</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${leaveMarks(r)}${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join(''):tab==='tourney'?tournamentHTML(rows):alltimeHTML(rows));
   }catch(e){if(tab===boardTab)list.innerHTML='<div class="board-empty">Leaderboard unavailable right now. Check your connection.</div>';}
 }
 $('#btn-board').onclick=()=>{openModal('board');loadBoard();};
@@ -926,7 +1012,7 @@ async function openDay(n){openModal('day');
     if(n===puzzleNo){if(!rotTried)await loadRot();await refreshOnline();}
     if(!rows.length&&!live.length){list.innerHTML='<div class="board-empty">Nobody played this day</div>';await offerBonusCta;return;}
     const me=(username||'').toLowerCase();
-    list.innerHTML=(live.length?'<div class="live-h"><span class="live-dot"></span>Playing now · tap to watch</div>'+live.map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">${r.guesses}/6…</div></div>`).join('')+(rows.length?'<div class="live-h">Finished</div>':''):'')+rows.map(r=>`<div class="brow${r.username.toLowerCase()===me?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}</div></div>`).join('');
+    list.innerHTML=(live.length?'<div class="live-h"><span class="live-dot"></span>Playing now · tap to watch</div>'+live.map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">${r.guesses}/6…</div></div>`).join('')+(rows.length?'<div class="live-h">Finished</div>':''):'')+rows.map(r=>`<div class="brow${r.username.toLowerCase()===me?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${leaveMarks(r)}${bonusMark(r.bonus_pts)}</div></div>`).join('');
   }catch(e){list.innerHTML='<div class="board-empty">Couldn’t load this day. Check your connection.</div>';}
   await offerBonusCta;
 }
@@ -1042,7 +1128,7 @@ $('#cal-next').onclick=()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.ge
 $('#btn-cal').onclick=()=>{calFromGame=true;openCalendar();};
 $('#cal-back').onclick=()=>{if(calFromGame)openGame();else showScreen('screen-welcome');};
 function openCalendar(){refreshTodayUnlock().then(()=>{renderCal();showScreen('screen-cal');});}
-function openGame(){showScreen(null);
+function openGame(){leaveEntered=true;showScreen(null);
   if(!load('seenHelp',false)){save('seenHelp',true);setTimeout(()=>openModal('help'),360);}
   else if(state.status!=='playing')setTimeout(()=>afterFinish(),500);}
 afterUserSaved=first=>{if(pokeFromLink()&&maybeShowPoke())return;if(first)goCalendar();};
