@@ -501,8 +501,3 @@ body.xmas .tabs .tab-tourney.active,body.xmas .end-tabs .end-tab-tourney.active{
 #screen-closed .wl-tag{max-width:340px;margin-bottom:28px}
 #btn-closed-signin{font-size:16px;height:auto;min-height:56px;padding:12px 18px;line-height:1.25;white-space:normal}
 
-/* ---- mid-game leave: red ring around the player's avatar ---- */
-.brow .nm{overflow:visible}
-.av.left-ring{outline:3px solid #ff2a2a;outline-offset:2px;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 7px rgba(255,42,42,.85)}
-.brow.me .av.left-ring{outline-color:#ff1f1f;box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 8px rgba(180,0,0,.7)}
-.toast.leave-toast{white-space:normal;max-width:min(92vw,360px);text-align:center;background:#b45309;color:#fff}

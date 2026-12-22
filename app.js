@@ -284,7 +284,7 @@ async function loadBonusBoard(){
     const me=(username||'').toLowerCase();
     list.innerHTML=rows.length?rows.map(r=>{
       const mine=r.username&&r.username.toLowerCase()===me;
-      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,26,leaveTitle(r,true))}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6</div></div>`;
+      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6</div></div>`;
     }).join(''):'<div class="rot-s" style="text-align:center">Be the first on today’s bonus board</div>';
   }catch(e){list.innerHTML='';}
 }
@@ -491,7 +491,7 @@ function dailyEndHTML(rows,live){const me=(username||'').toLowerCase();
   const av=20;
   const liveH=(live||[]).map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">…</div></div>`).join('');
   const fin=rows.map(r=>{const mine=r.username.toLowerCase()===me;
-    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av,leaveTitle(r))}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join('');
+    return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,av)}${nameHTML(r.username,false)}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join('');
   return liveH+fin||'<div class="board-empty">No results yet.</div>';}
 let endTab='all';
 async function loadEndBoard(){const list=$('#end-board-list');if(!list)return;
@@ -571,20 +571,10 @@ document.querySelectorAll('.ex-row').forEach(r=>{const w=r.dataset.word,[pos,st]
 let afterUserSaved=()=>{};
 let username=load('username',null);
 const AV_COLORS=['#538d4e','#b59f3b','#3a7ca5','#a0522d','#7b5ea7','#c0504d','#2a9d8f'];
-function avatarHTML(name,url,size=26,leftTitle){const s=`width:${size}px;height:${size}px`;
-  const cls=leftTitle?'av left-ring':'av';
-  const tip=leftTitle?` title="${leftTitle}"`:'';
-  if(url)return `<img class="${cls}"${tip} style="${s}" src="${String(url).replace(/"/g,'&quot;')}" alt="" loading="lazy">`;
+function avatarHTML(name,url,size=26){const s=`width:${size}px;height:${size}px`;
+  if(url)return `<img class="av" style="${s}" src="${String(url).replace(/"/g,'&quot;')}" alt="" loading="lazy">`;
   let h=0;for(const ch of String(name||'?').toLowerCase())h=(h*31+ch.charCodeAt(0))>>>0;
-  return `<span class="${cls}"${tip} style="${s};background:${AV_COLORS[h%AV_COLORS.length]};font-size:${Math.round(size*.46)}px">${String(name||'?').charAt(0).toUpperCase().replace(/[<>&"]/g,'')}</span>`;}
-function leaveTitle(r,bonusOnly){
-  const daily=!bonusOnly && (+(r&&r.leave_count)||0)>0;
-  const bonus=(+(r&&(bonusOnly?r.leave_count:r.bonus_leave_count))||0)>0;
-  if(daily&&bonus)return 'Left mid-game';
-  if(bonus)return 'Left the Christmas Bonus Round mid-game';
-  if(daily)return 'Left mid-game';
-  return '';
-}
+  return `<span class="av" style="${s};background:${AV_COLORS[h%AV_COLORS.length]};font-size:${Math.round(size*.46)}px">${String(name||'?').charAt(0).toUpperCase().replace(/[<>&"]/g,'')}</span>`;}
 let myAvatar=load('avatar',null);
 const USER_RE=/^[A-Za-z0-9_]{2,20}$/;
 function renderUser(){const u=username?'@'+username:'';
@@ -808,7 +798,7 @@ $('#modal-poke').addEventListener('click',e=>{if(e.target===$('#modal-poke')||e.
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{swReg=r;syncPush();}).catch(()=>{});
 if(isStandalone&&pushSupported&&Notification.permission==='default'&&load('remDismissed',null)!==dayKey())$('#modal-rem').hidden=false;
 
-// ---------- mid-game leave penalty (red ring around the avatar) ----------
+// ---------- silent mid-game leave tracking (no player-facing alerts) ----------
 // 10-second grace period, decided by timestamps (not timers): iOS can freeze background timers,
 // and a brief auto-lock or Notification/Control Center swipe should not count as leaving.
 const LEAVE_GRACE_MS=10000;
@@ -863,11 +853,6 @@ function leaveSyncPending(){
 function leavePendingGet(){const p=load('leavePending',null);return p&&typeof p==='object'&&p.mode&&p.round&&p.hiddenAt&&p.id?p:null;}
 function leavePendingClear(){if(leaveGraceTimer){clearTimeout(leaveGraceTimer);leaveGraceTimer=null;}try{localStorage.removeItem(LS+'leavePending');}catch(e){}}
 function leavePendingMatches(p,r){return !!(p&&r&&p.mode===r.mode&&+p.round===+r.round);}
-function leaveToast(){
-  const t=document.createElement('div');t.className='toast leave-toast';
-  t.textContent='⚠️ You left mid-game — your photo will show a red ring today';
-  $('#toaster').prepend(t);setTimeout(()=>{t.classList.add('fade');setTimeout(()=>t.remove(),300);},4200);
-}
 // Record the pending leave once, keyed by its id (local log + server are both idempotent on the id).
 function leaveFinalize(p){
   const r={mode:p.mode,round:+p.round},log=leaveLog(),k=leaveKey(r);
@@ -914,7 +899,6 @@ function leaveCheckReturn(){
   leavePendingClear();
   if(!long&&!p.recorded)return false;                     // forgiven: under 10 seconds
   if(!p.recorded)leaveFinalize(p);
-  leaveToast();
   return true;
 }
 function leaveReturned(){leaveCheckReturn();leaveSyncPending();}
@@ -924,13 +908,8 @@ window.addEventListener('pageshow',()=>{leaveReturned();});
 document.addEventListener('pointerdown',()=>{if(leaveBoardVisible()&&state.status==='playing')leaveEntered=true;},true);
 document.addEventListener('keydown',()=>{if(leaveBoardVisible()&&state.status==='playing')leaveEntered=true;},true);
 setTimeout(()=>{
-  const shown=leaveCheckReturn();
+  leaveCheckReturn();   // silent: settle any pending hidden period, no player-facing notice
   leaveSyncPending();
-  const r=leaveRound();
-  if(!shown&&r&&state.status==='playing'&&leavePlayerGuesses()>=1&&leaveCountLocal(r)>0&&!sessionStorage.getItem(LS+'leaveNotice:'+leaveKey(r))){
-    try{sessionStorage.setItem(LS+'leaveNotice:'+leaveKey(r),'1');}catch(e){}
-    leaveToast();
-  }
 },1500);
 
 // ---------- result submission ----------
@@ -1002,7 +981,7 @@ async function loadBoard(){
     const pendRow=r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">…</div></div>`;
     const liveHtml=(liveNow.length?'<div class="live-h"><span class="on-dot"></span>Playing now</div>'+liveNow.map(pendRow).join(''):'')+(idle.length?'<div class="live-h"><span class="on-dot idle"></span>Started, not finished</div>'+idle.map(pendRow).join(''):'')+((liveNow.length||idle.length)&&rows.length?'<div class="live-h">Finished</div>':'');
     list.innerHTML=liveHtml+(tab==='today'?rows.map(r=>{const mine=r.username.toLowerCase()===me;
-      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,26,leaveTitle(r))}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★ hard</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join(''):tab==='tourney'?tournamentHTML(rows):alltimeHTML(rows));
+      return `<div class="brow${mine?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★ hard</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}<small>${new Date(r.finished_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></div>`;}).join(''):tab==='tourney'?tournamentHTML(rows):alltimeHTML(rows));
   }catch(e){if(tab===boardTab)list.innerHTML='<div class="board-empty">Leaderboard unavailable right now. Check your connection.</div>';}
 }
 $('#btn-board').onclick=()=>{openModal('board');loadBoard();};
@@ -1064,7 +1043,7 @@ async function openDay(n){openModal('day');
     if(n===puzzleNo){if(!rotTried)await loadRot();await refreshOnline();}
     if(!rows.length&&!live.length){list.innerHTML='<div class="board-empty">Nobody played this day</div>';await offerBonusCta;return;}
     const me=(username||'').toLowerCase();
-    list.innerHTML=(live.length?'<div class="live-h"><span class="live-dot"></span>Playing now · tap to watch</div>'+live.map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">${r.guesses}/6…</div></div>`).join('')+(rows.length?'<div class="live-h">Finished</div>':''):'')+rows.map(r=>`<div class="brow${r.username.toLowerCase()===me?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url,26,leaveTitle(r))}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}</div></div>`).join('');
+    list.innerHTML=(live.length?'<div class="live-h"><span class="live-dot"></span>Playing now · tap to watch</div>'+live.map(r=>`<div class="brow"><div class="rk">•</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}</div><div class="vl">${r.guesses}/6…</div></div>`).join('')+(rows.length?'<div class="live-h">Finished</div>':''):'')+rows.map(r=>`<div class="brow${r.username.toLowerCase()===me?' me':''}"><div class="rk">${r.rank}</div><div class="nm">${avatarHTML(r.username,r.avatar_url)}${nameHTML(r.username,true)}${r.hard_mode?'<span class="hm">★</span>':''}</div><div class="vl">${r.won?r.guesses:'X'}/6${bonusMark(r.bonus_pts)}</div></div>`).join('');
   }catch(e){list.innerHTML='<div class="board-empty">Couldn’t load this day. Check your connection.</div>';}
   await offerBonusCta;
 }
